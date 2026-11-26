@@ -53,7 +53,7 @@ of their own.
   - "View on Strava ↗", an outline button in Strava orange, opening the activity in a
     new tab;
   - Re-sync (`ResyncRideButton` with `variant="default"`, including its 429 retry text);
-  - "Link gear" → `/strava?tab=gear`, subtle orange, only when `gear_id` is set and
+  - "Link gear" → `/settings/strava?tab=gear` (`stravaSettingsPath`), subtle orange, only when `gear_id` is set and
     `!gear_mapped`.
 - **"View on Strava":** Strava's API Brand Guidelines require that exact wording, styled
   bold, underlined, or in Strava orange #FC5200. The button uses

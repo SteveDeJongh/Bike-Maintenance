@@ -28,7 +28,7 @@
   could be made to finish the callback with an attacker's code, linking the attacker's
   Strava athlete to the victim's account.
 - Sync is triggered manually for now (`POST /strava/sync` enqueues `StravaSyncJob`) via
-  a "Sync now" button on the frontend's `/strava` page. `bin/rails strava:sync_all`
+  a "Sync now" button on Settings → Strava (`/settings/strava`). `bin/rails strava:sync_all`
   exists for a future production scheduler (e.g. a Render Cron Job) to call once the app
   is actually deployed — not wired up to anything automatic yet, since there's no
   deployed host. Once the app is deployed and subscribed, ride creates, edits and
@@ -66,7 +66,7 @@
   cooldown plus a 10-minute running-lock staleness fallback — see the data model above);
   blocked, the endpoint responds `429` with `{ retry_at: }` and enqueues nothing.
   Surfaced on the frontend as a "Refresh all rides" button next to "Sync now" on the
-  `/strava` page, disabled during the cooldown with the available-again time shown.
+  Settings → Strava page, disabled during the cooldown with the available-again time shown.
   `StravaSyncJob#perform(user_id, full_resync: true)` additionally **reconciles**: it
   tracks every `strava_id` seen whose `type` is in `SYNCED_TYPES` while paging (a ride
   that changed to an excluded type, e.g. "Run", is simply never added to this set —
@@ -84,7 +84,7 @@
   matching Strava, not a gap.** `full_sync_started_at` is set by the controller right
   before enqueuing and cleared by the job in an `ensure`, so a crashed job still releases
   the lock (the staleness fallback above covers the case where even the `ensure` never
-  ran, e.g. a killed worker process). `GET /strava/status` exposes `last_full_sync_at`/`full_sync_available_at`/`full_sync_request_estimate` (data model above) and `max_bulk_resync` (below) alongside the existing incremental fields, plus the four failure columns described below, and `sync_in_progress`.
+  ran, e.g. a killed worker process). `GET /strava/status` exposes `last_full_sync_at`/`full_sync_available_at`/`full_sync_request_estimate` (data model above) and `max_bulk_resync` (below) alongside the existing incremental fields, plus the four failure columns described below, and `sync_in_progress`, and `attention_count` (`StravaActivity.needs_attention_for`, 0 when not connected) for the nav's Settings badge.
 
   **`sync_in_progress`** (`StravaCredential#sync_in_progress?`) is true while either
   kind of sync is running: `sync_started_at` (incremental) or `full_sync_started_at`
@@ -130,7 +130,7 @@
   every sync, and via a dedicated "Refresh gear list" button (`POST
   /strava/refresh_gear`) for picking up a newly-added, not-yet-ridden bike immediately.
 - Gear-to-bike mapping has no separate screen — it reuses the existing Bike edit form's
-  "Strava gear ID" field (`PATCH /bikes/:id`), surfaced through the `/strava` page's
+  "Strava gear ID" field (`PATCH /bikes/:id`), surfaced through Settings → Strava's
   list of currently-unmapped gear (`GET /strava/unmapped_gear`, sourced from the
   `StravaGear` cache, not activities directly — shows name/brand/model/retired status).
   Setting/changing a bike's `strava_gear_id` triggers reconciliation automatically (a
@@ -146,7 +146,7 @@
 - A row of unmapped gear isn't limited to "map it to a bike" — most unmapped gear is
   pre-app Strava history (an old or retired bike) that doesn't need a tracked bike at
   all, and component mileage is already scoped to dated `ComponentAssignment` windows,
-  so old rides never affect wear either way. Each row on `/strava` offers three
+  so old rides never affect wear either way. Each row on Settings → Strava offers three
   choices: map to a bike (above), **track as retired bike** (a one-click `Bike` create
   from the gear's own name/brand/model, `strava_gear_id`, and `retired_on` defaulted to
   the gear's last activity date when known, else today — reuses the normal create-bike
@@ -163,7 +163,7 @@
   (re-ignoring just sets it to now again). Retired gear is never auto-ignored — retired
   on Strava often still means "this bike's history matters," especially when parts
   moved to a newer bike.
-- **Ride-level ignore and the Rides tab**: the `/strava` page is two Mantine `Tabs`
+- **Ride-level ignore and the Rides tab**: Settings → Strava (`/settings/strava`) is two Mantine `Tabs`
   (`?tab=gear` default, `?tab=rides`) — Gear is the section above, unchanged; Rides is
   `GET /strava/rides` (`Strava::RideLog`, plain ActiveRecord `where`/`order`/`offset`/
   `limit` over `StravaActivity.needs_attention_for`/`.ignored_for`/unfiltered — no raw

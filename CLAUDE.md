@@ -184,6 +184,12 @@ Frontend:
 - **Responsive:** prefer CSS (`hiddenFrom`/`visibleFrom`, per-breakpoint props) over JS.
   When JS branching is truly needed, use `useIsMobile()` — never a new media query. Its
   `767.98px` boundary must stay in sync with `index.css`'s iOS-input-zoom rule.
+- **Navigation is one config:** `components/navDestinations.ts` (sidebar, mobile tabs and
+  More sheet). Strava isn't a top-level page: it's Settings → Strava
+  (`/settings/strava?tab=gear|rides`), always linked through `stravaSettingsPath`
+  (`utils/stravaPaths.ts`). A destination's `badge` key (Settings: `stravaAttention`,
+  from `GET /strava/status`' `attention_count`) shows its count wherever it's listed,
+  via `navBadgeCount`; never special-case one item in `Layout`.
 - **New lists are `DataList`s.** The one configurable `<Table>` left is the Strava page's
   Rides tab (no card view; it scrolls sideways on a phone). A pinned column always links
   somewhere. Non-configurable tables wrap in `Table.ScrollContainer` unless they

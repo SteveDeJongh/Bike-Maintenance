@@ -844,8 +844,8 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
   otherwise peeks out below the page on desktop.)
 - **`frontend/src/components/navDestinations.ts`** is the single config
   array every nav surface reads from — `NAV_DESTINATIONS` (path, label,
-  a `@tabler/icons-react` icon, and an optional `tab: true` flag), in the
-  desktop sidebar's own display order. `TAB_DESTINATIONS` (built from a
+  a `@tabler/icons-react` icon, an optional `tab: true` flag, and an optional
+  `badge` key), in the desktop sidebar's own display order. `TAB_DESTINATIONS` (built from a
   separate `MOBILE_TAB_ORDER` path list — the tab bar's own order,
   Home/Bikes/Activity/Components, isn't the same as the sidebar's) and
   `MORE_DESTINATIONS` (everything without `tab: true`) are both derived
@@ -855,8 +855,25 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
   `isDestinationActive(destination, pathname)` is the one active-route
   rule every surface uses: exact match for `/` (Home), prefix match for
   everything else — so `/bikes/:id`/`/bikes/:id/setup` highlight Bikes,
-  `/components/:id` highlights Components, and `/settings/*` highlights
-  Settings, with no per-item overrides.
+  `/components/:id` highlights Components, and `/settings/*` (Settings →
+  Strava included) highlights Settings, with no per-item overrides.
+- **Strava lives in Settings.** The old top-level Strava page is Settings → Strava
+  (`/settings/strava`, `pages/settings/StravaPage.tsx`, first in `SettingsLayout`'s
+  sub-menu and Settings' index), unchanged: the connection, Sync now and Refresh all
+  rides, then the Gear and Rides tabs (`?tab=gear|rides`, `&gear=<id>`). Every link
+  goes through `stravaSettingsPath` (`utils/stravaPaths.ts`); there's no `/strava`
+  route or redirect. Account → Sign-in methods still lists the Strava *sign-in*
+  identity separately: unlinking it there removes the `UserIdentity` only, so sync
+  (the `StravaCredential`) keeps working.
+- **Nav badges:** a destination's `badge` (only `'stravaAttention'`, on Settings)
+  shows a count via `navBadgeCount` -- beside Settings in the sidebar and the More
+  sheet, on the Strava item of the Settings sub-menu, and summed on the mobile More
+  tab's icon (`moreTabBadgeCount`); hidden at 0 and when Strava isn't connected. The
+  count is `GET /strava/status`' `attention_count` (`StravaActivity.needs_attention_for`,
+  the same definition as the Rides tab badge and Home's sync strip), read through
+  `useNavBadgeSources` from the `['strava', 'status']` query `Layout` already mounts,
+  so it costs no extra request; the `gear` invalidation group (ride ignores, gear
+  decisions, sync completion) refreshes it with the tab badge.
 - **Mobile's "More" sheet** (a bottom `Drawer`, opened by the tab bar's
   fifth slot) lists `MORE_DESTINATIONS` plus two items that aren't nav
   destinations at all — "Account settings" (a direct link to

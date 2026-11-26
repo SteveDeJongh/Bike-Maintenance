@@ -182,10 +182,10 @@ genuine data-model change deliberately not made speculatively here.
   - **issue chips**, only when they apply, in this order, each a link where there's
     an action: sync failure (red, `syncFailureMessage` text; a link to
     "Reconnect Strava" for `auth_failed` only), unmapped gear (orange, "N unmapped
-    gear · Link gear" → `/strava?tab=gear`; shown when `unmapped_gear_count` or
+    gear · Link gear" → `/settings/strava?tab=gear` (`stravaSettingsPath`); shown when `unmapped_gear_count` or
     `with_gear.count` is non-zero, falling back to counting the rides when the gear
     count is 0), and rides with no bike on Strava (orange, "N rides with no bike ·
-    Review" → `/strava?tab=rides`, `without_gear.count`).
+    Review" → `/settings/strava?tab=rides`, `without_gear.count`).
   - **Sync now**, from the page's `useStravaSyncRunner({ full: false })`.
   - Not connected: all of the above is replaced by a single "Connect Strava" button.
 

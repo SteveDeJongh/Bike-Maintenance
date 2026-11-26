@@ -76,7 +76,7 @@ Real login — email/password and Strava (Google designed for but deferred, see 
   route/state details). The resulting `StravaCredential` attaches to
   whichever user `Auth::ResolveIdentity` resolves to, never blindly to
   `current_user`. A connect (already signed in) redirects back to
-  `/strava?connected=1`; a fresh sign-in has nowhere Strava-specific to go,
+  `/settings/strava?connected=1`; a fresh sign-in has nowhere Strava-specific to go,
   so it lands on `/`.
 - **Google** is deferred — the identity-linking model and `Auth::ResolveIdentity`
   are already provider-agnostic and ready for it, but it needs a real OAuth
