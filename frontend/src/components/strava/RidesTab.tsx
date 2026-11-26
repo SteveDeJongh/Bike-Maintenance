@@ -37,6 +37,7 @@ import {
 } from '../../constants'
 import { formatDateTime } from '../../utils/datetime'
 import type { StravaRide, TableViewPreferenceData } from '../../types/models'
+import { stravaSettingsPath } from '../../utils/stravaPaths'
 
 type Status = 'attention' | 'ignored' | 'all'
 type Sort = 'date' | 'distance'
@@ -482,7 +483,7 @@ function RowActions({ ride }: { ride: StravaRide }) {
           Ignore
         </Button>
         {ride.reason === 'unmapped_gear' && ride.gear && (
-          <Button size="xs" variant="default" component={Link} to={`/strava?tab=gear&gear=${ride.gear.strava_gear_id}`}>
+          <Button size="xs" variant="default" component={Link} to={stravaSettingsPath({ tab: 'gear', gear: ride.gear.strava_gear_id })}>
             Resolve gear
           </Button>
         )}
@@ -509,7 +510,7 @@ function RowActions({ ride }: { ride: StravaRide }) {
         <Text size="sm" c="dimmed">
           Gear ignored
         </Text>
-        <Anchor component={Link} to={`/strava?tab=gear&gear=${ride.gear?.strava_gear_id ?? ''}`} size="sm">
+        <Anchor component={Link} to={stravaSettingsPath({ tab: 'gear', gear: ride.gear?.strava_gear_id })} size="sm">
           View
         </Anchor>
       </Group>

@@ -1,5 +1,6 @@
 import { Anchor, Group, Text } from '@mantine/core'
 import { Link } from 'react-router-dom'
+import { stravaSettingsPath } from '../../utils/stravaPaths'
 
 export default function EmptyState({ hasActiveFilters, onClearFilters }: { hasActiveFilters: boolean; onClearFilters: () => void }) {
   if (hasActiveFilters) {
@@ -16,7 +17,7 @@ export default function EmptyState({ hasActiveFilters, onClearFilters }: { hasAc
   return (
     <Text c="dimmed">
       No activity yet.{' '}
-      <Anchor component={Link} to="/strava">
+      <Anchor component={Link} to={stravaSettingsPath()}>
         Connect or sync Strava
       </Anchor>{' '}
       to pull in your rides.

@@ -17,8 +17,8 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core'
-import { API_BASE_URL } from '../api/client'
-import { useBikes, useIgnoredGear, useMappedGear, useStravaRides, useStravaStatus, useUnmappedGear } from '../api/queries'
+import { API_BASE_URL } from '../../api/client'
+import { useBikes, useIgnoredGear, useMappedGear, useStravaRides, useStravaStatus, useUnmappedGear } from '../../api/queries'
 import {
   useCreateBike,
   useIgnoreGear,
@@ -26,19 +26,21 @@ import {
   useRefreshGear,
   useUnignoreGear,
   useUpdateBike,
-} from '../api/mutations'
-import { useStravaSyncRunner } from '../hooks/useStravaSyncRunner'
-import BikeFormModal from '../components/forms/BikeFormModal'
-import RidesTab from '../components/strava/RidesTab'
-import { formatDistance } from '../utils/distance'
-import { formatDateTime, formatRelativeTime, todayIsoDate } from '../utils/datetime'
-import { syncFailureMessage } from '../utils/strava'
-import type { StravaGear, StravaIgnoredGear, StravaMappedBike } from '../types/models'
+} from '../../api/mutations'
+import { useStravaSyncRunner } from '../../hooks/useStravaSyncRunner'
+import BikeFormModal from '../../components/forms/BikeFormModal'
+import RidesTab from '../../components/strava/RidesTab'
+import { formatDistance } from '../../utils/distance'
+import { formatDateTime, formatRelativeTime, todayIsoDate } from '../../utils/datetime'
+import { syncFailureMessage } from '../../utils/strava'
+import type { StravaGear, StravaIgnoredGear, StravaMappedBike } from '../../types/models'
 
 const CREATE_NEW_BIKE = '__create_new__'
 const UNLINK_BIKE = '__unlink__'
 
-export default function Strava() {
+// Settings → Strava (/settings/strava): the connection, Sync now and
+// Refresh all rides, then the Gear and Rides tabs (?tab=gear|rides).
+export default function StravaPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const connected = searchParams.get('connected')
   const error = searchParams.get('error')
@@ -65,7 +67,7 @@ export default function Strava() {
 
   return (
     <Stack>
-      <Title order={2}>Strava</Title>
+      <Title order={3}>Strava</Title>
 
       {connected && <Alert color="teal">Connected to Strava.</Alert>}
       {error && (

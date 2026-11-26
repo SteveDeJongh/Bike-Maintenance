@@ -11,6 +11,7 @@ import { retiredLabel } from '../bikes/bikesList'
 import { bikeStatusCounts } from '../../utils/bikeCard'
 import { formatDate } from '../../utils/datetime'
 import type { BikeDetail } from '../../types/models'
+import { stravaSettingsPath } from '../../utils/stravaPaths'
 
 // The bike page's top: a "← Bikes" link, then the name with its type and
 // status chips (or "Retired …"), a dimmed line (make/model · Strava gear ·
@@ -38,7 +39,7 @@ export default function BikePageHeader({ bike, onLogService }: { bike: BikeDetai
     bike.strava_gear ? (
       `Linked to Strava gear "${bike.strava_gear.name ?? bike.strava_gear.gear_id}"`
     ) : (
-      <Anchor component={Link} to="/strava?tab=gear" size="sm" inherit>
+      <Anchor component={Link} to={stravaSettingsPath({ tab: 'gear' })} size="sm" inherit>
         Not linked to Strava gear
       </Anchor>
     ),

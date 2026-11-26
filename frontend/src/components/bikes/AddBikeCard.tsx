@@ -1,6 +1,7 @@
 import { Anchor, Paper, Stack, Text, UnstyledButton } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
+import { stravaSettingsPath } from '../../utils/stravaPaths'
 
 // Closes the card grid: a dashed card whose main target opens the new-bike
 // flow, with a separate link to the Strava gear tab (two targets side by
@@ -24,7 +25,7 @@ export default function AddBikeCard({ onAdd }: { onAdd: () => void }) {
           <IconPlus size={22} color="var(--mantine-color-dimmed)" />
           <Text fw={600}>Add a bike</Text>
         </UnstyledButton>
-        <Anchor component={Link} to="/strava?tab=gear" size="sm">
+        <Anchor component={Link} to={stravaSettingsPath({ tab: 'gear' })} size="sm">
           Or link one from your Strava gear
         </Anchor>
       </Stack>

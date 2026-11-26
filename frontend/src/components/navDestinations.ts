@@ -2,7 +2,6 @@ import type { ComponentType } from 'react'
 import {
   IconActivity,
   IconBike,
-  IconBrandStrava,
   IconComponents,
   IconHome,
   IconSettings,
@@ -37,7 +36,6 @@ export const NAV_DESTINATIONS: NavDestination[] = [
   { path: '/bikes', label: 'Bikes', icon: IconBike, tab: true },
   { path: '/components', label: 'Components', icon: IconComponents, tab: true },
   { path: '/maintenance-events', label: 'Maintenance', icon: IconTool },
-  { path: '/strava', label: 'Strava', icon: IconBrandStrava },
   { path: '/settings', label: 'Settings', icon: IconSettings },
 ]
 

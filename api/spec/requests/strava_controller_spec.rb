@@ -467,7 +467,7 @@ RSpec.describe "Strava", type: :request do
     it "redirects to the frontend with an error when Strava reports one" do
       get "/auth/strava/callback", params: { error: "access_denied" }
 
-      expect(response).to redirect_to("http://localhost:5173/strava?error=access_denied")
+      expect(response).to redirect_to("http://localhost:5173/settings/strava?error=access_denied")
     end
 
     it "stores the credential and redirects to the frontend on success" do
@@ -484,7 +484,7 @@ RSpec.describe "Strava", type: :request do
 
       get "/auth/strava/callback", params: { code: "auth-code", scope: "activity:read_all", state: state }
 
-      expect(response).to redirect_to("http://localhost:5173/strava?connected=1")
+      expect(response).to redirect_to("http://localhost:5173/settings/strava?connected=1")
       credential = current_user.reload.strava_credential
       expect(credential.access_token).to eq("at")
       expect(credential.athlete_id).to eq(999)
@@ -505,7 +505,7 @@ RSpec.describe "Strava", type: :request do
 
       get "/auth/strava/callback", params: { code: "auth-code", scope: "activity:read_all", state: state }
 
-      expect(response).to redirect_to("http://localhost:5173/strava?error=athlete_already_linked")
+      expect(response).to redirect_to("http://localhost:5173/settings/strava?error=athlete_already_linked")
       expect(current_user.reload.strava_credential).to be_nil
     end
 
@@ -518,7 +518,7 @@ RSpec.describe "Strava", type: :request do
 
       get "/auth/strava/callback", params: { code: "bad-code", state: state }
 
-      expect(response).to redirect_to("http://localhost:5173/strava?error=exchange_failed")
+      expect(response).to redirect_to("http://localhost:5173/settings/strava?error=exchange_failed")
     end
 
     it "redirects to the frontend with invalid_state when the state param doesn't match" do
@@ -526,13 +526,13 @@ RSpec.describe "Strava", type: :request do
 
       get "/auth/strava/callback", params: { code: "auth-code", state: "not-the-real-state" }
 
-      expect(response).to redirect_to("http://localhost:5173/strava?error=invalid_state")
+      expect(response).to redirect_to("http://localhost:5173/settings/strava?error=invalid_state")
     end
 
     it "redirects to the frontend with invalid_state when no authorize step happened first" do
       get "/auth/strava/callback", params: { code: "auth-code", state: "anything" }
 
-      expect(response).to redirect_to("http://localhost:5173/strava?error=invalid_state")
+      expect(response).to redirect_to("http://localhost:5173/settings/strava?error=invalid_state")
     end
 
     it "refuses to link a Strava athlete already linked to a different account" do
@@ -547,7 +547,7 @@ RSpec.describe "Strava", type: :request do
 
       get "/auth/strava/callback", params: { code: "auth-code", state: state }
 
-      expect(response).to redirect_to("http://localhost:5173/strava?error=identity_already_linked")
+      expect(response).to redirect_to("http://localhost:5173/settings/strava?error=identity_already_linked")
     end
   end
 

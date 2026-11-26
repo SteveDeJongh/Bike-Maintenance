@@ -7,6 +7,7 @@ import { useHorizontalOverflow } from '../../hooks/useHorizontalOverflow'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { sortBikesByUrgency } from '../../utils/bikeCard'
 import type { DashboardBike } from '../../types/models'
+import { stravaSettingsPath } from '../../utils/stravaPaths'
 
 const CARD_WIDTH = 420
 
@@ -50,7 +51,7 @@ export default function BikeCards({ bikes }: { bikes: DashboardBike[] }) {
 
       {bikes.length === 0 ? (
         <Text c="dimmed">
-          No bikes yet. <Link to="/bikes">Add a bike</Link> and <Link to="/strava">connect Strava</Link> to start
+          No bikes yet. <Link to="/bikes">Add a bike</Link> and <Link to={stravaSettingsPath()}>connect Strava</Link> to start
           tracking mileage.
         </Text>
       ) : isMobile ? (

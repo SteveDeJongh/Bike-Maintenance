@@ -21,12 +21,12 @@ class StravaController < ApplicationController
 
   def callback
     if params[:error].present?
-      return redirect_to Frontend.url("/strava?error=#{params[:error]}"), allow_other_host: true
+      return redirect_to Frontend.url("/settings/strava?error=#{params[:error]}"), allow_other_host: true
     end
 
     expected_state = session.delete(:strava_oauth_state)
     if expected_state.blank? || params[:state] != expected_state
-      return redirect_to Frontend.url("/strava?error=invalid_state"), allow_other_host: true
+      return redirect_to Frontend.url("/settings/strava?error=invalid_state"), allow_other_host: true
     end
 
     signed_in_user = current_user
@@ -54,14 +54,14 @@ class StravaController < ApplicationController
     # Landing on the Strava page only makes sense for the "connect while
     # already signed in" path -- a fresh sign-in via Strava has nowhere
     # Strava-specific to go back to, so it lands on the home page instead.
-    success_path = signed_in_user ? "/strava?connected=1" : "/"
+    success_path = signed_in_user ? "/settings/strava?connected=1" : "/"
     redirect_to Frontend.url(success_path), allow_other_host: true
   rescue Strava::Client::Error
-    redirect_to Frontend.url("/strava?error=exchange_failed"), allow_other_host: true
+    redirect_to Frontend.url("/settings/strava?error=exchange_failed"), allow_other_host: true
   rescue ActiveRecord::RecordInvalid
-    redirect_to Frontend.url("/strava?error=athlete_already_linked"), allow_other_host: true
+    redirect_to Frontend.url("/settings/strava?error=athlete_already_linked"), allow_other_host: true
   rescue Auth::ResolveIdentity::AlreadyLinkedToAnotherUser
-    redirect_to Frontend.url("/strava?error=identity_already_linked"), allow_other_host: true
+    redirect_to Frontend.url("/settings/strava?error=identity_already_linked"), allow_other_host: true
   end
 
   def status

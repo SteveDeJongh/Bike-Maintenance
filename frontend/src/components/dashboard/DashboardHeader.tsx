@@ -8,6 +8,7 @@ import { syncFailureMessage } from '../../utils/strava'
 import { resolveFailure } from '../../utils/syncFailure'
 import type { SyncFailure } from '../../hooks/useStravaSyncRunner'
 import type { DashboardSyncSection } from '../../types/models'
+import { stravaSettingsPath } from '../../utils/stravaPaths'
 
 function rideWord(count: number): string {
   return count === 1 ? 'ride' : 'rides'
@@ -105,7 +106,7 @@ function ConnectedControls({ sync, onSync, syncing, failure, stillRunning }: Das
         </IssueChip>
       )}
       {gearIssue && (
-        <IssueChip color="orange" action={{ label: 'Link gear', to: '/strava?tab=gear' }}>
+        <IssueChip color="orange" action={{ label: 'Link gear', to: stravaSettingsPath({ tab: 'gear' }) }}>
           {/* The gear count can lag the rides (a gear-cache gap); fall back
               to counting the rides that need it rather than saying "0". */}
           {unattributed.unmapped_gear_count > 0
@@ -114,7 +115,7 @@ function ConnectedControls({ sync, onSync, syncing, failure, stillRunning }: Das
         </IssueChip>
       )}
       {unattributed.without_gear.count > 0 && (
-        <IssueChip color="orange" action={{ label: 'Review', to: '/strava?tab=rides' }}>
+        <IssueChip color="orange" action={{ label: 'Review', to: stravaSettingsPath({ tab: 'rides' }) }}>
           {unattributed.without_gear.count} {rideWord(unattributed.without_gear.count)} with no bike
         </IssueChip>
       )}

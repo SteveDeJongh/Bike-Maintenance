@@ -12,6 +12,7 @@ import { formatDistance } from '../../utils/distance'
 import { componentWearValue } from '../../utils/wear'
 import { rideHeaderParts, rideStatLines, sortRideComponents, type RideStat } from '../../utils/rideDetail'
 import type { RideDetail } from '../../types/models'
+import { stravaSettingsPath } from '../../utils/stravaPaths'
 
 // Everything about one ride (GET /strava/rides/:id): the icon and name in
 // the modal's own header (beside the close button, so pinned on mobile),
@@ -86,7 +87,7 @@ function RideDetailContent({ rideId }: { rideId: number }) {
         </Button>
         <ResyncRideButton rideId={ride.id} variant="default" size="sm" />
         {gearUnmapped && (
-          <Button component={Link} to="/strava?tab=gear" size="sm" variant="subtle" color="orange">
+          <Button component={Link} to={stravaSettingsPath({ tab: 'gear' })} size="sm" variant="subtle" color="orange">
             Link gear
           </Button>
         )}
@@ -212,7 +213,7 @@ function RideComponents({ ride, gearUnmapped }: { ride: RideDetail; gearUnmapped
           {gearUnmapped && (
             <>
               {' '}
-              <Anchor component={Link} to="/strava?tab=gear" size="sm" c="orange">
+              <Anchor component={Link} to={stravaSettingsPath({ tab: 'gear' })} size="sm" c="orange">
                 Link gear
               </Anchor>
             </>
