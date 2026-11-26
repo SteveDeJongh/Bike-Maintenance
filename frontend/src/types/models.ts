@@ -702,6 +702,9 @@ export interface StravaStatus {
   // Either kind of sync started and not yet finished (within the backend's
   // RUNNING_TIMEOUT). useSyncCompletionWatcher polls while this is true.
   sync_in_progress: boolean
+  // Rides needing attention (StravaActivity.needs_attention_for, the Rides
+  // tab's count); 0 when not connected. The nav's Settings badge.
+  attention_count: number
 }
 
 interface StravaGearRow {

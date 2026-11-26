@@ -15,8 +15,24 @@ RSpec.describe "Strava", type: :request do
         "full_sync_request_estimate" => nil, "max_bulk_resync" => 25,
         "last_sync_failed_at" => nil, "last_sync_error" => nil,
         "last_sync_failed_kind" => nil, "last_sync_retry_at" => nil,
-        "sync_in_progress" => false,
+        "sync_in_progress" => false, "attention_count" => 0,
       )
+    end
+
+    it "counts the rides needing attention for the nav badge: only unattributed, unignored ones of mine, 0 when disconnected" do
+      create(:strava_activity, user: current_user, bike: nil, gear_id: nil)
+      create(:strava_activity, user: current_user, bike: nil, gear_id: "b1")
+      create(:strava_activity, user: current_user, bike: nil, ignored_at: Time.current)
+      create(:strava_activity, user: current_user, bike: create(:bike, user: current_user))
+      other = create(:user)
+      create(:strava_activity, user: other, bike: nil)
+
+      get "/strava/status"
+      expect(JSON.parse(response.body)["attention_count"]).to eq(0)
+
+      create(:strava_credential, user: current_user)
+      get "/strava/status"
+      expect(JSON.parse(response.body)["attention_count"]).to eq(2)
     end
 
     it "reports connected with the athlete_id when a credential exists" do

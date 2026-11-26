@@ -1,13 +1,21 @@
 import { useState } from 'react'
-import { Anchor, AppShell, Divider, Drawer, Group, Menu, NavLink, Stack, Text, Title, UnstyledButton } from '@mantine/core'
+import { Anchor, AppShell, Badge, Divider, Drawer, Group, Indicator, Menu, NavLink, Stack, Text, Title, UnstyledButton } from '@mantine/core'
 import { Link, NavLink as RouterNavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom'
 import { IconDots, IconLogout, IconUser } from '@tabler/icons-react'
 import EmailVerificationBanner from './EmailVerificationBanner'
 import { useCurrentUser } from '../api/queries'
 import { useLogout } from '../api/mutations'
 import { useSyncCompletionWatcher } from '../hooks/useSyncCompletionWatcher'
-import type { NavIcon } from './navDestinations'
-import { MORE_DESTINATIONS, NAV_DESTINATIONS, TAB_DESTINATIONS, isDestinationActive } from './navDestinations'
+import type { NavBadgeSources, NavIcon } from './navDestinations'
+import {
+  MORE_DESTINATIONS,
+  NAV_DESTINATIONS,
+  TAB_DESTINATIONS,
+  isDestinationActive,
+  moreTabBadgeCount,
+  navBadgeCount,
+} from './navDestinations'
+import { useNavBadgeSources } from '../hooks/useNavBadgeSources'
 
 const HEADER_HEIGHT = 56
 // The visible tab row is 56px (well over the 44px minimum tap target); the
@@ -31,6 +39,7 @@ export default function Layout() {
   // Mounted here, not on any one page, so a Strava sync's completion is
   // noticed (and ride data refreshed) whichever page the user is on.
   useSyncCompletionWatcher()
+  const badgeSources = useNavBadgeSources()
 
   return (
     <AppShell
@@ -59,6 +68,7 @@ export default function Layout() {
               to={destination.path}
               label={destination.label}
               leftSection={<destination.icon size={18} stroke={1.75} />}
+              rightSection={<NavCountBadge count={navBadgeCount(destination, badgeSources)} />}
               active={isDestinationActive(destination, location.pathname)}
               variant="light"
             />
@@ -93,12 +103,28 @@ export default function Layout() {
               to={destination.path}
             />
           ))}
-          <TabButton label="More" icon={IconDots} active={moreActive} onClick={() => setMoreOpened(true)} />
+          <TabButton
+            label="More"
+            icon={IconDots}
+            active={moreActive}
+            onClick={() => setMoreOpened(true)}
+            badge={moreTabBadgeCount(badgeSources)}
+          />
         </Group>
       </AppShell.Footer>
 
-      <MoreDrawer opened={moreOpened} onClose={() => setMoreOpened(false)} />
+      <MoreDrawer opened={moreOpened} onClose={() => setMoreOpened(false)} badgeSources={badgeSources} />
     </AppShell>
+  )
+}
+
+// A nav item's count (navBadgeCount); nothing at 0.
+function NavCountBadge({ count }: { count: number | null }) {
+  if (count == null) return null
+  return (
+    <Badge size="sm" circle={count < 10} aria-label={`${count} need attention`}>
+      {count}
+    </Badge>
   )
 }
 
@@ -108,16 +134,22 @@ function TabButton({
   active,
   to,
   onClick,
+  badge = null,
 }: {
   label: string
   icon: NavIcon
   active: boolean
   to?: string
   onClick?: () => void
+  // An app-icon style count on the icon (the More tab: what's badged
+  // behind it); nothing at 0.
+  badge?: number | null
 }) {
   const content = (
     <Stack align="center" justify="center" gap={2} h="100%">
-      <Icon size={22} stroke={1.75} />
+      <Indicator disabled={badge == null} label={badge ?? undefined} size={16} offset={2} aria-label={badge ? `${badge} need attention` : undefined}>
+        <Icon size={22} stroke={1.75} />
+      </Indicator>
       <Text size="10px" c={active ? 'radar' : 'dimmed'} fw={active ? 600 : 400}>
         {label}
       </Text>
@@ -139,7 +171,15 @@ function TabButton({
 // tab bar's four fixed slots, plus the user menu's own two actions (moved
 // here from UserMenu on mobile -- see Layout's header, which hides UserMenu
 // below `sm`).
-function MoreDrawer({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+function MoreDrawer({
+  opened,
+  onClose,
+  badgeSources,
+}: {
+  opened: boolean
+  onClose: () => void
+  badgeSources: NavBadgeSources
+}) {
   const navigate = useNavigate()
   const logout = useLogout()
   const location = useLocation()
@@ -165,6 +205,7 @@ function MoreDrawer({ opened, onClose }: { opened: boolean; onClose: () => void 
             to={destination.path}
             label={destination.label}
             leftSection={<destination.icon size={20} stroke={1.75} />}
+            rightSection={<NavCountBadge count={navBadgeCount(destination, badgeSources)} />}
             active={isDestinationActive(destination, location.pathname)}
             onClick={onClose}
             h={48}

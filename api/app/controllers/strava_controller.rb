@@ -82,6 +82,10 @@ class StravaController < ApplicationController
       # useSyncCompletionWatcher polls on, so completion is noticed whichever
       # page the user is on.
       sync_in_progress: credential&.sync_in_progress? || false,
+      # Rides needing attention (StravaActivity.needs_attention_for -- the
+      # Rides tab's and the sync strip's count) for the nav's Settings badge;
+      # this query is already mounted on every page. 0 when not connected.
+      attention_count: credential ? StravaActivity.needs_attention_for(current_user).count : 0,
     }
   end
 

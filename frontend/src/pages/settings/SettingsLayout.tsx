@@ -1,9 +1,13 @@
-import { Box, Group, Stack, Anchor, Title } from '@mantine/core'
+import { Badge, Box, Group, Stack, Anchor, Title } from '@mantine/core'
 import { NavLink as RouterNavLink, Outlet } from 'react-router-dom'
 import { useIsMobile } from '../../hooks/useIsMobile'
+import { useNavBadgeSources } from '../../hooks/useNavBadgeSources'
+import { navBadgeCount, type NavBadge } from '../../components/navDestinations'
 
-const settingsNavLinks = [
-  { to: '/settings/strava', label: 'Strava' },
+// badge: the same nav badge keys as the main nav (navBadgeCount), so the
+// Strava item agrees with Settings' badge in the sidebar.
+const settingsNavLinks: { to: string; label: string; badge?: NavBadge }[] = [
+  { to: '/settings/strava', label: 'Strava', badge: 'stravaAttention' },
   { to: '/settings/component-categories', label: 'Component Categories' },
   { to: '/settings/service-types', label: 'Service Types' },
   { to: '/settings/bike-types', label: 'Bike Types' },
@@ -17,6 +21,20 @@ export default function SettingsLayout() {
   // force the page wider than the viewport -- swap it for a horizontally
   // scrollable row above the content instead of letting it overflow.
   const isMobile = useIsMobile()
+  const badgeSources = useNavBadgeSources()
+  const label = (link: (typeof settingsNavLinks)[number]) => {
+    const count = navBadgeCount(link, badgeSources)
+    return (
+      <Group gap={6} wrap="nowrap" component="span">
+        {link.label}
+        {count != null && (
+          <Badge size="xs" circle={count < 10} aria-label={`${count} need attention`}>
+            {count}
+          </Badge>
+        )}
+      </Group>
+    )
+  }
 
   return (
     <Stack>
@@ -26,7 +44,7 @@ export default function SettingsLayout() {
           <Group gap="md" wrap="nowrap" style={{ overflowX: 'auto', width: '100%' }} pb={4}>
             {settingsNavLinks.map((link) => (
               <Anchor key={link.to} component={RouterNavLink} to={link.to} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                {link.label}
+                {label(link)}
               </Anchor>
             ))}
           </Group>
@@ -34,7 +52,7 @@ export default function SettingsLayout() {
           <Stack w={200} gap="xs">
             {settingsNavLinks.map((link) => (
               <Anchor key={link.to} component={RouterNavLink} to={link.to}>
-                {link.label}
+                {label(link)}
               </Anchor>
             ))}
           </Stack>

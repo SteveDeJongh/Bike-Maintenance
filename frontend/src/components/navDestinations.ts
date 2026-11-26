@@ -23,6 +23,23 @@ export interface NavDestination {
   // MOBILE_TAB_ORDER below) -- every other destination lives only in the
   // desktop sidebar and the mobile "More" sheet.
   tab?: boolean
+  // A count shown beside it wherever it's listed (navBadgeCount), hidden
+  // at 0 -- e.g. Settings carries Strava's rides needing attention.
+  badge?: NavBadge
+}
+
+export type NavBadge = 'stravaAttention'
+
+// What the badges count, from queries already mounted on every page.
+export interface NavBadgeSources {
+  stravaAttention: number
+}
+
+// A destination's badge: its count, or null with no badge or at 0.
+export function navBadgeCount(destination: { badge?: NavBadge }, sources: NavBadgeSources): number | null {
+  if (!destination.badge) return null
+  const count = sources[destination.badge]
+  return count > 0 ? count : null
 }
 
 // The one place every top-level destination is defined -- the desktop
@@ -36,7 +53,8 @@ export const NAV_DESTINATIONS: NavDestination[] = [
   { path: '/bikes', label: 'Bikes', icon: IconBike, tab: true },
   { path: '/components', label: 'Components', icon: IconComponents, tab: true },
   { path: '/maintenance-events', label: 'Maintenance', icon: IconTool },
-  { path: '/settings', label: 'Settings', icon: IconSettings },
+  // Strava lives in Settings now, so its rides needing attention badge here.
+  { path: '/settings', label: 'Settings', icon: IconSettings, badge: 'stravaAttention' },
 ]
 
 // The mobile tab bar's own left-to-right order -- deliberately not the same
@@ -50,6 +68,20 @@ export const TAB_DESTINATIONS: NavDestination[] = MOBILE_TAB_ORDER.map(
 )
 
 export const MORE_DESTINATIONS: NavDestination[] = NAV_DESTINATIONS.filter((d) => !d.tab)
+
+// The mobile More tab's badge: everything badged behind it, summed (an
+// app-icon style count, since those items are hidden in the sheet).
+export function moreTabBadgeCount(sources: NavBadgeSources): number | null {
+  const total = MORE_DESTINATIONS.reduce((sum, destination) => sum + (navBadgeCount(destination, sources) ?? 0), 0)
+  return total > 0 ? total : null
+}
+
+// The badge sources from the Strava status query (mounted on every page by
+// useSyncCompletionWatcher); nothing until it's loaded, and nothing when
+// not connected.
+export function navBadgeSources(status: { connected: boolean; attention_count?: number } | undefined): NavBadgeSources {
+  return { stravaAttention: status?.connected ? (status.attention_count ?? 0) : 0 }
+}
 
 // `/` matches only itself; every other destination matches its own path as
 // a prefix, so /bikes/:id and /bikes/:id/setup highlight Bikes,
