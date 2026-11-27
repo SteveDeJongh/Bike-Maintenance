@@ -48,7 +48,7 @@ export default function UpNextRow({ item }: { item: DashboardRequirementItem }) 
           )}
           {alerting && item.notifications_off && (
             <Badge size="xs" color="gray" variant="light">
-              Notifications off
+              Alerts off
             </Badge>
           )}
         </Group>

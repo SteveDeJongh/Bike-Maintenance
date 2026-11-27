@@ -2,19 +2,8 @@ import { Badge, Box, Group, Stack, Anchor, Title } from '@mantine/core'
 import { NavLink as RouterNavLink, Outlet } from 'react-router-dom'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useNavBadgeSources } from '../../hooks/useNavBadgeSources'
-import { navBadgeCount, type NavBadge } from '../../components/navDestinations'
-
-// badge: the same nav badge keys as the main nav (navBadgeCount), so the
-// Strava item agrees with Settings' badge in the sidebar.
-const settingsNavLinks: { to: string; label: string; badge?: NavBadge }[] = [
-  { to: '/settings/strava', label: 'Strava', badge: 'stravaAttention' },
-  { to: '/settings/component-categories', label: 'Component Categories' },
-  { to: '/settings/service-types', label: 'Service Types' },
-  { to: '/settings/bike-types', label: 'Bike Types' },
-  { to: '/settings/notifications', label: 'Notifications' },
-  { to: '/settings/appearance', label: 'Appearance' },
-  { to: '/settings/account', label: 'Account' },
-]
+import { navBadgeCount } from '../../components/navDestinations'
+import { SETTINGS_SECTIONS, type SettingsSection } from './settingsSections'
 
 export default function SettingsLayout() {
   // Below `sm` the fixed-width vertical sidebar next to the content would
@@ -22,7 +11,7 @@ export default function SettingsLayout() {
   // scrollable row above the content instead of letting it overflow.
   const isMobile = useIsMobile()
   const badgeSources = useNavBadgeSources()
-  const label = (link: (typeof settingsNavLinks)[number]) => {
+  const label = (link: SettingsSection) => {
     const count = navBadgeCount(link, badgeSources)
     return (
       <Group gap={6} wrap="nowrap" component="span">
@@ -42,16 +31,16 @@ export default function SettingsLayout() {
       <Group align="flex-start" gap={isMobile ? 'md' : 'xl'} wrap={isMobile ? 'wrap' : 'nowrap'}>
         {isMobile ? (
           <Group gap="md" wrap="nowrap" style={{ overflowX: 'auto', width: '100%' }} pb={4}>
-            {settingsNavLinks.map((link) => (
-              <Anchor key={link.to} component={RouterNavLink} to={link.to} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+            {SETTINGS_SECTIONS.map((link) => (
+              <Anchor key={link.key} component={RouterNavLink} to={link.path} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
                 {label(link)}
               </Anchor>
             ))}
           </Group>
         ) : (
           <Stack w={200} gap="xs">
-            {settingsNavLinks.map((link) => (
-              <Anchor key={link.to} component={RouterNavLink} to={link.to}>
+            {SETTINGS_SECTIONS.map((link) => (
+              <Anchor key={link.key} component={RouterNavLink} to={link.path}>
                 {label(link)}
               </Anchor>
             ))}

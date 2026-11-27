@@ -19,7 +19,7 @@ import StravaPage from './pages/settings/StravaPage'
 import ComponentCategorySettingsPage from './pages/settings/ComponentCategorySettingsPage'
 import ServiceTypesPage from './pages/settings/ServiceTypesPage'
 import BikeTypesPage from './pages/settings/BikeTypesPage'
-import NotificationsPage from './pages/settings/NotificationsPage'
+import ServiceAlertsPage from './pages/settings/ServiceAlertsPage'
 import AppearancePage from './pages/settings/AppearancePage'
 import AccountPage from './pages/settings/AccountPage'
 
@@ -56,7 +56,7 @@ export const router = createBrowserRouter([
               { path: 'component-categories', element: <ComponentCategorySettingsPage /> },
               { path: 'service-types', element: <ServiceTypesPage /> },
               { path: 'bike-types', element: <BikeTypesPage /> },
-              { path: 'notifications', element: <NotificationsPage /> },
+              { path: 'service-alerts', element: <ServiceAlertsPage /> },
               { path: 'appearance', element: <AppearancePage /> },
               { path: 'account', element: <AccountPage /> },
             ],

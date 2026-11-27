@@ -4,12 +4,12 @@ import { useNotificationSetting } from '../../api/queries'
 import { useUpdateNotificationSetting } from '../../api/mutations'
 import type { NotificationSetting } from '../../types/models'
 
-export default function NotificationsPage() {
+export default function ServiceAlertsPage() {
   const { data: setting, isPending, isError, error } = useNotificationSetting()
 
   return (
     <Stack>
-      <Title order={3}>Notifications</Title>
+      <Title order={3}>Service alerts</Title>
       <Text c="dimmed">
         Global defaults for due/warning service alerts. A category can override either of these on
         the Component Categories page.
@@ -17,17 +17,17 @@ export default function NotificationsPage() {
 
       {isPending && <Loader />}
       {isError && (
-        <Alert color="red" title="Failed to load notification settings">
+        <Alert color="red" title="Failed to load service alert settings">
           {error.message}
         </Alert>
       )}
 
-      {setting && <NotificationsForm key={JSON.stringify(setting)} setting={setting} />}
+      {setting && <ServiceAlertsForm key={JSON.stringify(setting)} setting={setting} />}
     </Stack>
   )
 }
 
-function NotificationsForm({ setting }: { setting: NotificationSetting }) {
+function ServiceAlertsForm({ setting }: { setting: NotificationSetting }) {
   const updateSetting = useUpdateNotificationSetting()
 
   const [enabled, setEnabled] = useState(setting.notifications_enabled)

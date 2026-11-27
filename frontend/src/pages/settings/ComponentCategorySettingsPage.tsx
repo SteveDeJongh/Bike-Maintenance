@@ -215,7 +215,7 @@ function CategoryTable({
                 <span style={{ textDecoration: 'underline dotted', cursor: 'help' }}>Rotates</span>
               </Tooltip>
             </Table.Th>
-            <Table.Th>Notifications</Table.Th>
+            <Table.Th>Service alerts</Table.Th>
             <Table.Th>Warning %</Table.Th>
             <Table.Th>Common brands</Table.Th>
             <Table.Th>Service requirements</Table.Th>

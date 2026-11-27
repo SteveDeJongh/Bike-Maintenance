@@ -266,7 +266,7 @@ function IntervalRow({
               {requirement.enabled ? 'Disable' : 'Enable'}
             </Menu.Item>
             <Menu.Item onClick={toggleNotifications}>
-              {notificationsOn ? 'Turn off' : 'Turn on'} notifications for {categoryLabel(component.category)}
+              {notificationsOn ? 'Turn off' : 'Turn on'} service alerts for {categoryLabel(component.category)}
             </Menu.Item>
             {requirement.enabled && requirement.status !== 'ok' && (
               <Menu.Item onClick={() => dismiss.mutate(requirement.id)}>Dismiss until next sync</Menu.Item>
