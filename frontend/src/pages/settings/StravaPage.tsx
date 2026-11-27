@@ -34,6 +34,7 @@ import { formatDistance } from '../../utils/distance'
 import { formatDateTime, formatRelativeTime, todayIsoDate } from '../../utils/datetime'
 import { syncFailureMessage } from '../../utils/strava'
 import type { StravaGear, StravaIgnoredGear, StravaMappedBike } from '../../types/models'
+import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
 
 const CREATE_NEW_BIKE = '__create_new__'
 const UNLINK_BIKE = '__unlink__'
@@ -67,7 +68,7 @@ export default function StravaPage() {
 
   return (
     <Stack>
-      <Title order={3}>Strava</Title>
+      <SettingsPageHeader section="strava" />
 
       {connected && <Alert color="teal">Connected to Strava.</Alert>}
       {error && (

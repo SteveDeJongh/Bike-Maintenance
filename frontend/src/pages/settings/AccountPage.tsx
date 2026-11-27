@@ -13,13 +13,14 @@ import {
 } from '../../api/mutations'
 import { confirmDelete } from '../../components/confirmDelete'
 import type { User } from '../../types/models'
+import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
 
 export default function AccountPage() {
   const { data: user, isPending, isError, error } = useCurrentUser()
 
   return (
     <Stack maw={480}>
-      <Title order={3}>Account</Title>
+      <SettingsPageHeader section="account" />
 
       {isPending && <Loader />}
       {isError && (

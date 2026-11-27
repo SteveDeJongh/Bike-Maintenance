@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { ActionIcon, Alert, Button, Group, Loader, Stack, Table, Text, Title } from '@mantine/core'
+import { ActionIcon, Alert, Button, Loader, Stack, Table, Text } from '@mantine/core'
 import { IconPencil } from '@tabler/icons-react'
 import { useServiceTypes } from '../../api/queries'
 import ServiceTypeEditModal from '../../components/forms/ServiceTypeEditModal'
 import { ServiceTypeTagPills } from '../../components/ServiceTypeTagPills'
 import type { ServiceType } from '../../types/models'
+import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
 
 // Each type's category tags decide where pickers suggest it first; an
 // untagged type is suggested everywhere. Editing (name, tags, delete) goes
@@ -19,12 +20,14 @@ export default function ServiceTypesPage() {
 
   return (
     <Stack>
-      <Group justify="space-between" align="flex-start">
-        <Title order={3}>Service Types</Title>
-        <Button variant="default" onClick={() => setEditing(null)}>
-          Add type
-        </Button>
-      </Group>
+      <SettingsPageHeader
+        section="service-types"
+        actions={
+          <Button variant="default" onClick={() => setEditing(null)}>
+            Add type
+          </Button>
+        }
+      />
       <Text c="dimmed">
         The kinds of maintenance you log and build service intervals around (wax, sealant top-up, brake bleed, ...).
         Tag a type with the component categories it's for, and pickers will suggest it there first — every type stays

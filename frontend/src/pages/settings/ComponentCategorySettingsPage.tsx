@@ -12,7 +12,6 @@ import {
   TagsInput,
   Text,
   TextInput,
-  Title,
   Tooltip,
 } from '@mantine/core'
 import { useComponentCategorySettings } from '../../api/queries'
@@ -22,6 +21,7 @@ import CategoryServiceRequirementsModal from '../../components/forms/CategorySer
 import { categoryLabel } from '../../constants'
 import type { ComponentCategorySetting } from '../../types/models'
 import { useAllCategories } from '../../hooks/useAllCategories'
+import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
 
 interface CategoryFormValues {
   default_ride_context: 'both' | 'outdoor_only' | 'indoor_only'
@@ -91,7 +91,7 @@ export default function ComponentCategorySettingsPage() {
 
   return (
     <Stack>
-      <Title order={3}>Component Categories</Title>
+      <SettingsPageHeader section="component-categories" />
       <Text c="dimmed">
         Per-category defaults: which ride types a new component of this category defaults to
         accruing mileage from, whether the category is offered when tracking a new component on

@@ -1,4 +1,5 @@
-import { SegmentedControl, Stack, Text, Title, useMantineColorScheme } from '@mantine/core'
+import { SegmentedControl, Stack, Text, useMantineColorScheme } from '@mantine/core'
+import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
 
 const OPTIONS = [
   { label: 'Light', value: 'light' },
@@ -11,7 +12,7 @@ export default function AppearancePage() {
 
   return (
     <Stack maw={360}>
-      <Title order={3}>Appearance</Title>
+      <SettingsPageHeader section="appearance" />
       <Text c="dimmed">
         Choose a light or dark theme, or follow your system setting. Applies immediately and is
         remembered on this device.

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Group, Loader, MultiSelect, Stack, Table, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Button, Group, Loader, MultiSelect, Stack, Table, Text, TextInput } from '@mantine/core'
 import { useBikeTypes } from '../../api/queries'
 import { useCreateBikeType, useDeleteBikeType, useUpdateBikeType } from '../../api/mutations'
 import { confirmDelete } from '../../components/confirmDelete'
@@ -7,6 +7,7 @@ import { parseApiError } from '../../api/errors'
 import { categoryLabel } from '../../constants'
 import { useAllCategories } from '../../hooks/useAllCategories'
 import type { BikeType } from '../../types/models'
+import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
 
 export default function BikeTypesPage() {
   const { data: bikeTypes, isPending, isError, error } = useBikeTypes()
@@ -33,7 +34,7 @@ export default function BikeTypesPage() {
 
   return (
     <Stack>
-      <Title order={3}>Bike Types</Title>
+      <SettingsPageHeader section="bike-types" />
       <Text c="dimmed">
         Presets like Road or Mountain, pre-checking their usual categories when setting up a new
         bike's components. Editing a type's categories, or changing which type a bike uses, never

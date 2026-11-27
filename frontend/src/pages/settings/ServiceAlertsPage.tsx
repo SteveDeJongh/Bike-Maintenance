@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { Alert, Button, Checkbox, Loader, NumberInput, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Checkbox, Loader, NumberInput, Stack, Text } from '@mantine/core'
 import { useNotificationSetting } from '../../api/queries'
 import { useUpdateNotificationSetting } from '../../api/mutations'
 import type { NotificationSetting } from '../../types/models'
+import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
 
 export default function ServiceAlertsPage() {
   const { data: setting, isPending, isError, error } = useNotificationSetting()
 
   return (
     <Stack>
-      <Title order={3}>Service alerts</Title>
+      <SettingsPageHeader section="service-alerts" />
       <Text c="dimmed">
         Global defaults for due/warning service alerts. A category can override either of these on
         the Component Categories page.
