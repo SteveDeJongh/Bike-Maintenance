@@ -15,7 +15,7 @@ RSpec.describe "Strava", type: :request do
         "full_sync_request_estimate" => nil, "max_bulk_resync" => 25,
         "last_sync_failed_at" => nil, "last_sync_error" => nil,
         "last_sync_failed_kind" => nil, "last_sync_retry_at" => nil,
-        "sync_in_progress" => false, "attention_count" => 0,
+        "sync_in_progress" => false, "attention_count" => 0, "unmapped_gear_count" => 0,
       )
     end
 
@@ -33,6 +33,21 @@ RSpec.describe "Strava", type: :request do
       create(:strava_credential, user: current_user)
       get "/strava/status"
       expect(JSON.parse(response.body)["attention_count"]).to eq(2)
+    end
+
+    it "counts my gear needing a decision: unmapped and not ignored, 0 when disconnected" do
+      create(:strava_gear, user: current_user, strava_gear_id: "b1")
+      create(:strava_gear, user: current_user, strava_gear_id: "b2")
+      create(:bike, user: current_user, strava_gear_id: "b2")
+      create(:strava_gear, user: current_user, strava_gear_id: "b3", ignored_at: Time.current)
+      create(:strava_gear, user: create(:user), strava_gear_id: "b4")
+
+      get "/strava/status"
+      expect(JSON.parse(response.body)["unmapped_gear_count"]).to eq(0)
+
+      create(:strava_credential, user: current_user)
+      get "/strava/status"
+      expect(JSON.parse(response.body)["unmapped_gear_count"]).to eq(1)
     end
 
     it "reports connected with the athlete_id when a credential exists" do

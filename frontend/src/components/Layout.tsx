@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Anchor, AppShell, Badge, Divider, Drawer, Group, Indicator, Menu, NavLink, Stack, Text, Title, UnstyledButton } from '@mantine/core'
-import { Link, NavLink as RouterNavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink as RouterNavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import { IconDots, IconLogout, IconUser } from '@tabler/icons-react'
 import EmailVerificationBanner from './EmailVerificationBanner'
 import { useCurrentUser } from '../api/queries'
-import { useLogout } from '../api/mutations'
+import { useSignOut } from '../hooks/useSignOut'
 import { useSyncCompletionWatcher } from '../hooks/useSyncCompletionWatcher'
 import type { NavBadgeSources, NavIcon } from './navDestinations'
 import {
@@ -180,13 +180,8 @@ function MoreDrawer({
   onClose: () => void
   badgeSources: NavBadgeSources
 }) {
-  const navigate = useNavigate()
-  const logout = useLogout()
+  const handleLogout = useSignOut()
   const location = useLocation()
-
-  function handleLogout() {
-    logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) })
-  }
 
   return (
     <Drawer
@@ -231,12 +226,7 @@ function UserMenu() {
   // RequireAuth already guarantees a signed-in user by the time Layout
   // renders, so this is always populated (cached from the same /me query).
   const { data: user } = useCurrentUser()
-  const logout = useLogout()
-  const navigate = useNavigate()
-
-  function handleLogout() {
-    logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) })
-  }
+  const handleLogout = useSignOut()
 
   return (
     <Menu position="bottom-end">

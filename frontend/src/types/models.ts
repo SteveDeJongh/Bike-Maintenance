@@ -705,6 +705,9 @@ export interface StravaStatus {
   // Rides needing attention (StravaActivity.needs_attention_for, the Rides
   // tab's count); 0 when not connected. The nav's Settings badge.
   attention_count: number
+  // Strava gear needing a decision (StravaGear.unmapped_for); 0 when not
+  // connected. The phone Settings list's Strava card.
+  unmapped_gear_count: number
 }
 
 interface StravaGearRow {

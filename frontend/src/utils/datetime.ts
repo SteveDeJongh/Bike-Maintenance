@@ -80,6 +80,18 @@ export function formatRelativeTime(value: string | null): string {
   return `${diffDays} day${diffDays === 1 ? '' : 's'} ago`
 }
 
+// formatRelativeTime's compact form for tight one-liners ("12 min ago",
+// "3 h ago", "2 d ago"), e.g. the phone Settings list's Strava card.
+export function formatRelativeTimeShort(value: string, now: Date = new Date()): string {
+  const diffSeconds = Math.round((now.getTime() - new Date(value).getTime()) / 1000)
+  if (diffSeconds < 60) return 'just now'
+  const diffMinutes = Math.round(diffSeconds / 60)
+  if (diffMinutes < 60) return `${diffMinutes} min ago`
+  const diffHours = Math.round(diffMinutes / 60)
+  if (diffHours < 24) return `${diffHours} h ago`
+  return `${Math.round(diffHours / 24)} d ago`
+}
+
 // ISO-8601 week number (weeks start Monday; week 1 holds the year's first
 // Thursday), from the date's local calendar day.
 export function isoWeekNumber(date: Date): number {

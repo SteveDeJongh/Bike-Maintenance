@@ -56,10 +56,6 @@
   text-decoration: none;
 }
 
-.stravaCard[data-issue] {
-  border-color: var(--mantine-color-orange-filled);
-}
-
 .listRow {
   display: flex;
   align-items: center;
@@ -87,6 +83,12 @@
 
 .listRowDanger {
   color: var(--mantine-color-red-text);
+}
+
+.rowIcon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--mantine-primary-color-filled);
 }
 
 .rowLabel {

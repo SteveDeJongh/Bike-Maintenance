@@ -1,7 +1,10 @@
-import { Anchor, Box, Group, Stack, Text, Title } from '@mantine/core'
-import { NavLink as RouterNavLink, Outlet } from 'react-router-dom'
+import { Anchor, Box, Stack, Text, Title } from '@mantine/core'
+import { Link, Navigate, Outlet, useMatch } from 'react-router-dom'
+import { IconChevronLeft } from '@tabler/icons-react'
+import SettingsSectionList from '../../components/settings/SettingsSectionList'
 import SettingsSectionMenu from '../../components/settings/SettingsSectionMenu'
 import { useIsMobile } from '../../hooks/useIsMobile'
+import { MOBILE_TAP_TARGET_STYLE } from '../../utils/touchTarget'
 import { SETTINGS_SECTIONS, SETTINGS_TAGLINE } from './settingsSections'
 
 // The frame around every Settings section (docs/frontend-ui.md, "Layout
@@ -9,20 +12,23 @@ import { SETTINGS_SECTIONS, SETTINGS_TAGLINE } from './settingsSections'
 // menu and the section side by side in a wrapping row, so the menu stacks
 // above the section when the window narrows. Each section renders its own
 // SettingsPageHeader.
+//
+// The layout is picked from useIsMobile, which reads matchMedia
+// synchronously on the first render -- no flash of the wrong one.
 export default function SettingsLayout() {
   const isMobile = useIsMobile()
+  const onIndex = useMatch('/settings') != null
 
+  // Phone: /settings is the section list (SettingsIndex); a section shows
+  // only a back link to it above its own header -- no menu.
   if (isMobile) {
+    if (onIndex) return <Outlet />
     return (
-      <Stack>
-        <Title order={2}>Settings</Title>
-        <Group gap="md" wrap="nowrap" style={{ overflowX: 'auto', width: '100%' }} pb={4}>
-          {SETTINGS_SECTIONS.map((section) => (
-            <Anchor key={section.key} component={RouterNavLink} to={section.path} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-              {section.label}
-            </Anchor>
-          ))}
-        </Group>
+      <Stack gap="xs">
+        <Anchor component={Link} to="/settings" size="sm" style={{ ...MOBILE_TAP_TARGET_STYLE, alignItems: 'center', alignSelf: 'flex-start', gap: 2 }}>
+          <IconChevronLeft size={16} stroke={2} />
+          Settings
+        </Anchor>
         <Outlet />
       </Stack>
     )
@@ -44,4 +50,10 @@ export default function SettingsLayout() {
       </Box>
     </Stack>
   )
+}
+
+// /settings: the section list on a phone, the first section on desktop.
+export function SettingsIndex() {
+  const isMobile = useIsMobile()
+  return isMobile ? <SettingsSectionList /> : <Navigate to={SETTINGS_SECTIONS[0].path} replace />
 }

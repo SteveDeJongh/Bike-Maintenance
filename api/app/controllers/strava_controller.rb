@@ -86,6 +86,10 @@ class StravaController < ApplicationController
       # Rides tab's and the sync strip's count) for the nav's Settings badge;
       # this query is already mounted on every page. 0 when not connected.
       attention_count: credential ? StravaActivity.needs_attention_for(current_user).count : 0,
+      # Strava gear needing a decision (StravaGear.unmapped_for -- the sync
+      # strip's "unmapped gear"), for the phone Settings list's Strava card.
+      # 0 when not connected.
+      unmapped_gear_count: credential ? StravaGear.unmapped_for(current_user).count : 0,
     }
   end
 

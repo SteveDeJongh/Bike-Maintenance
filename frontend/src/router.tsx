@@ -14,7 +14,7 @@ import BikeSetup from './pages/BikeSetup'
 import Components from './pages/Components'
 import ComponentDetail from './pages/ComponentDetail'
 import MaintenanceEvents from './pages/MaintenanceEvents'
-import SettingsLayout from './pages/settings/SettingsLayout'
+import SettingsLayout, { SettingsIndex } from './pages/settings/SettingsLayout'
 import StravaPage from './pages/settings/StravaPage'
 import ComponentCategorySettingsPage from './pages/settings/ComponentCategorySettingsPage'
 import ServiceTypesPage from './pages/settings/ServiceTypesPage'
@@ -51,7 +51,7 @@ export const router = createBrowserRouter([
             path: 'settings',
             element: <SettingsLayout />,
             children: [
-              { index: true, element: <Navigate to="strava" replace /> },
+              { index: true, element: <SettingsIndex /> },
               { path: 'strava', element: <StravaPage /> },
               { path: 'component-categories', element: <ComponentCategorySettingsPage /> },
               { path: 'service-types', element: <ServiceTypesPage /> },
