@@ -151,3 +151,15 @@ body {
 .setup-label-input::placeholder {
   font-style: italic;
 }
+
+/* SettingsPageHeader on a phone: its actions (e.g. "Add type") become
+   full-width 44px buttons under the description. */
+.settings-header-actions-phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+.settings-header-actions-phone > * {
+  width: 100%;
+  min-height: 44px;
+}

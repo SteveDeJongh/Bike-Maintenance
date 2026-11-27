@@ -31,6 +31,11 @@ interface CategoryServiceRequirementsModalProps {
   opened: boolean
   onClose: () => void
   category: string
+  // Open with this template already in edit mode (Settings → Component
+  // categories' per-requirement Edit).
+  editRequirementId?: number
+  // Open with the new-requirement form showing ("+ Add service requirement").
+  startCreating?: boolean
 }
 
 // This modal has no single submit/cancel row of its own to give AppModal's
@@ -39,10 +44,10 @@ interface CategoryServiceRequirementsModalProps {
 // so there's nothing to hoist. Its two inline sub-forms (NewTemplateForm,
 // ApplyToComponentsChecklist below) each sticky their *own* action row on
 // mobile instead -- see StickyMobileActions.
-export default function CategoryServiceRequirementsModal({ opened, onClose, category }: CategoryServiceRequirementsModalProps) {
+export default function CategoryServiceRequirementsModal({ opened, onClose, category, editRequirementId, startCreating = false }: CategoryServiceRequirementsModalProps) {
   return (
     <AppModal opened={opened} onClose={onClose} title={`${categoryLabel(category)} service requirements`} size="xl">
-      {opened && <CategoryServiceRequirementsEditor category={category} />}
+      {opened && <CategoryServiceRequirementsEditor category={category} editRequirementId={editRequirementId} startCreating={startCreating} />}
     </AppModal>
   )
 }
@@ -77,7 +82,15 @@ function StickyMobileActions({ children }: { children: ReactNode }) {
   )
 }
 
-function CategoryServiceRequirementsEditor({ category }: { category: string }) {
+function CategoryServiceRequirementsEditor({
+  category,
+  editRequirementId,
+  startCreating,
+}: {
+  category: string
+  editRequirementId?: number
+  startCreating: boolean
+}) {
   const { data: allTemplates, isPending: templatesPending } = useCategoryServiceRequirements()
   const { data: components } = useComponents()
   const { data: allComponentRequirements } = useAllComponentServiceRequirements()
@@ -89,7 +102,7 @@ function CategoryServiceRequirementsEditor({ category }: { category: string }) {
   )
 
   const [applyTemplateId, setApplyTemplateId] = useState<number | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(startCreating)
 
   const applyTemplate = templates.find((t) => t.id === applyTemplateId)
 
@@ -98,7 +111,12 @@ function CategoryServiceRequirementsEditor({ category }: { category: string }) {
       {templatesPending && <Loader />}
 
       {templates.map((template) => (
-        <TemplateCard key={template.id} template={template} onApplyReady={() => setApplyTemplateId(template.id)} />
+        <TemplateCard
+          key={template.id}
+          template={template}
+          initialEditing={template.id === editRequirementId}
+          onApplyReady={() => setApplyTemplateId(template.id)}
+        />
       ))}
 
       {applyTemplate && (
@@ -132,8 +150,16 @@ function CategoryServiceRequirementsEditor({ category }: { category: string }) {
   )
 }
 
-function TemplateCard({ template, onApplyReady }: { template: CategoryServiceRequirement; onApplyReady: () => void }) {
-  const [editing, setEditing] = useState(false)
+function TemplateCard({
+  template,
+  initialEditing,
+  onApplyReady,
+}: {
+  template: CategoryServiceRequirement
+  initialEditing: boolean
+  onApplyReady: () => void
+}) {
+  const [editing, setEditing] = useState(initialEditing)
   const deleteTemplate = useDeleteCategoryServiceRequirement()
 
   function handleDelete() {
