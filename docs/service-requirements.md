@@ -143,7 +143,12 @@ ride-filtered counting.
   components, since every item there is already the one known component; on
   `BikeDetail` both stay `"{component label} — {requirement name}"` and the
   components-count title, unchanged from before this scoping existed.
-- **Settings → Component Categories**: `CategoryServiceRequirementsModal.tsx` (one
+- **Settings → Component categories** lists each category's templates by name,
+  and its expanded row shows each one's interval (`formatRequirementInterval`:
+  "Every 200 km", or every set dimension joined with "or"), its satisfiers, and
+  Edit, which opens `CategoryServiceRequirementsModal` on that template
+  (`editRequirementId`). "+ Add service requirement" opens it on the new form
+  (`startCreating`). The modal is `CategoryServiceRequirementsModal.tsx` (one
   template per row — name; three threshold inputs, km/hours/calendar amount+unit,
   each independently clearable, ≥1 required; a `SegmentedControl` for
   `ride_filter` with a dimmed "Calendar time keeps counting on indoor rides" note
@@ -201,6 +206,15 @@ presses "Sync now". Calendar-based requirements keep advancing regardless of syn
 (calendar position is a plain date calculation), but a dismissal only lifts on a
 completed sync or on escalation to a worse status.
 
+**Settings → Service alerts** edits the global `NotificationSetting` (Save in
+the page header). The warning threshold is a whole number from 0 to 100, with an
+inline error rather than a save. Its example (`serviceAlertExample`) uses the
+user's first distance-based template, in the app's category order then name, or
+else the first calendar one in days (a month as 30). Its bar turns orange where
+`RequirementStatus#compute_status` starts warning: once `pct`% of the interval is
+left. The page lists the categories that override either field, each linking to
+Component categories with that row open (`?open=<category>`).
+
 **Service-type pickers** (`components/ServiceTypePicker.tsx`, the one picker
 everywhere a service type is chosen) take an optional `category`. With one, types
 tagged for it come first, then universal types — each alphabetical with a muted
@@ -217,8 +231,11 @@ component; `SatisfiersEditor`/`DraftSatisfierRow` — a template's own category
 (Settings) or a custom requirement's component category (`CustomRequirementEditor`,
 `AddCustomServiceIntervalModal`). The "Log service" split button lists a
 requirement's satisfiers, not a general picker, and is unaffected.
-**Settings → Service types** lists each type with its tag pills
-(`ServiceTypeTagPills`, a dashed "All categories" pill when untagged) and opens
+**Settings → Service types** lists each type alphabetically with its tag chips
+(`SettingsChips`, a dashed "All categories" pill when untagged) and its usage
+("28 logged", "resets 1 requirement"), filtered client-side by a search and a
+category (`filterServiceTypes`, which takes the pickers' own tagged-plus-universal
+rule from `partitionServiceTypes`). A row opens
 `ServiceTypeEditModal` (an `AppModal`) to edit or create: inline name validation,
 `CategoryTagInput` (chips plus a portalled, flip-aware Mantine `Combobox` over
 `useAllCategories()` — no "create category" option), the "Pickers show this type

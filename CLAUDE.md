@@ -265,7 +265,7 @@ these docs (e.g. see "Strava integration") name the `##` headings listed here.
 - `docs/frontend-ui.md` — **Sortable, configurable tables**, **Shared building blocks**,
   **Bikes page**, **Components page**, **Component page** (incl. the installation
   modal), **Bike page**, **Maintenance page** (incl. the Log service modal), **Theming**,
-  **Layout and navigation**, **PWA**. How to adopt the table system, card view,
+  **Layout and navigation**, **Settings pages**, **PWA**. How to adopt the table system, card view,
   breakpoints, nav config, `AppModal`, mobile date pickers, the manifest and icons.
 - `docs/dashboard.md` — **Dashboard**. `Dashboard::Summary` (incl. `stats`), the
   header and tiles, `useStravaSyncRunner`, the `tz` param, `RideContextSql`.

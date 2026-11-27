@@ -997,6 +997,48 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
   (`BikeDetail`, `ComponentDetail`, `BikeSetup`) — confirmed deliberately,
   since an installed PWA has no browser back button to fall back on.
 
+## Settings pages
+
+The four tracking sections under Settings. Each opens with `SettingsPageHeader`
+(on a phone its actions become a full-width button) and ends with a dimmed note.
+Tags are `SettingsChips`: `TagChip` is a neutral pill, and `AllChip` is the dashed
+"all"/"none" pill.
+
+- **Component categories** (`ComponentCategorySettingsPage`,
+  `components/settings/categories/`): a `DataList` with one row per category in
+  `useAllCategories()` order.
+  - **Row:** the name (a Custom chip for a custom category), the non-retired part
+    count (`partCountsByCategory` over the Components list, `componentState`'s
+    rule), the three `Switch` columns, the requirement names, and a chevron
+    (`aria-expanded`).
+  - **Switches** (Tracked / Several at once / Rotates) save on toggle, through the
+    same `PATCH /component_category_settings/:category`. The old staged table
+    with one Save is gone. Untracked rows are dimmed but stay editable.
+  - **One row opens at a time, kept in `?open=<category>`**
+    (`categorySettingsPath`; Service alerts links here). The open row shows its
+    requirements (interval, satisfiers, Edit), + Add service requirement, the
+    defaults for new parts (ride context and brands), and the alert setting
+    (`categoryAlertLine`). Those last two each edit inline with their own Save.
+  - **Add category** opens a small modal: the same slug rule, created at once with
+    the defaults.
+- **Service types** (`ServiceTypesPage`): the search and category filter
+  (`filterServiceTypes`), then a `DataList` whose rows open `ServiceTypeEditModal`.
+- **Bike types** (`BikeTypesPage`): a card grid
+  (`repeat(auto-fill, minmax(300px, 1fr))`, stacked on a phone).
+  - **Each card:** "Used by" (`bikeTypeUsedBy`, non-retired bikes) and the
+    pre-checked categories as chips in category order.
+  - **`BikeTypeModal`** creates and edits, from the header or the dashed card.
+- **Service alerts** (`ServiceAlertsPage`): three panels.
+  - **Show service alerts.**
+  - **Warn me early:** the threshold, with the live example (`serviceAlertExample`).
+  - **Categories with their own setting:** `categoryOverrides`.
+
+  Save sits in the header.
+
+The phone layouts reuse each list's stacked `DataListRow`s: category rows expand
+on tap, with the switches as labelled rows inside. Tap targets are 44px
+(`MOBILE_TAP_TARGET_STYLE`).
+
 ## PWA
 
 Installable (`manifest.webmanifest`, home-screen icons, standalone

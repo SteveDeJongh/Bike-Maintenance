@@ -266,7 +266,7 @@ genuine data-model change deliberately not made speculatively here.
   `/dashboard` through `serviceStatus`. **Rotation strip** (`rotationGroups`, `utils/bikeCard.ts`):
   for each category with `rotates: true` where the bike has both an off-bike component
   (the existing `off_bike` rule) and a mounted one — chains by default, any category
-  the user sets to rotate on Settings → Component Categories — "{Category} rotation" with "Off: {label} · {display metric}", a
+  the user sets to rotate on Settings → Component categories — "{Category} rotation" with "Off: {label} · {display metric}", a
   split bar of each side's `total_distance_meters` (mounted in the primary colour,
   off-bike in `--mantine-primary-color-9`), and per-component labels. An off-bike
   component in a non-rotating category, or with no mounted partner, keeps the plain
