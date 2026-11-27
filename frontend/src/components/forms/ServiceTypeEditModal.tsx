@@ -96,7 +96,7 @@ function ServiceTypeEditForm({ onClose, serviceType }: { onClose: () => void; se
               ))}
           </div>
           <Group gap="xs" wrap="nowrap">
-            <Button variant="default" onClick={onClose}>
+            <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button onClick={handleSave} disabled={nameProblem !== null} loading={mutation.isPending}>
@@ -109,6 +109,7 @@ function ServiceTypeEditForm({ onClose, serviceType }: { onClose: () => void; se
       <Stack>
         <TextInput
           label="Name"
+          variant="filled"
           required
           value={name}
           onChange={(event) => setName(event.currentTarget.value)}
@@ -124,9 +125,9 @@ function ServiceTypeEditForm({ onClose, serviceType }: { onClose: () => void; se
           </Text>
         </Stack>
 
-        <Alert color="gray" variant="light">
+        <Text size="sm" c="dimmed" p="sm" style={{ background: 'var(--mantine-color-default-hover)', borderRadius: 'var(--mantine-radius-md)' }}>
           {usageText(serviceType)}
-        </Alert>
+        </Text>
 
         {baseError && <Alert color="red">{baseError}</Alert>}
         {deleteServiceType.isError && <Alert color="red">{formatApiError(deleteServiceType.error)}</Alert>}

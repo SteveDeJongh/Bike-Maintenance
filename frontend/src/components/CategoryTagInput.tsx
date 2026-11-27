@@ -3,7 +3,7 @@ import { ActionIcon, Box, Combobox, Group, Stack, Text, TextInput, UnstyledButto
 import { IconPlus, IconSearch, IconX } from '@tabler/icons-react'
 import { categoryLabel } from '../constants'
 import { availableCategories, emptyCategoriesMessage, splitMatch } from '../utils/categoryTagInput'
-import { AllCategoriesPill } from './ServiceTypeTagPills'
+import { AllChip } from './settings/SettingsChips'
 import classes from './CategoryTagInput.module.css'
 
 interface CategoryTagInputProps {
@@ -69,7 +69,7 @@ export default function CategoryTagInput({ value, onChange, categories, label = 
         <Stack gap="xs">
           {value.length === 0 ? (
             <Group gap="xs" wrap="wrap">
-              <AllCategoriesPill />
+              <AllChip>All categories</AllChip>
               <Text size="xs" c="dimmed">
                 Add a category to limit where this type appears
               </Text>
@@ -94,6 +94,7 @@ export default function CategoryTagInput({ value, onChange, categories, label = 
           <Combobox store={combobox} onOptionSubmit={add}>
             <Combobox.Target>
               <TextInput
+                variant="filled"
                 ref={inputRef}
                 aria-label="Add category"
                 placeholder="Add category"

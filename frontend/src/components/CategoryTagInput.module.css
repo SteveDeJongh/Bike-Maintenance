@@ -4,8 +4,10 @@
   gap: 2px;
   padding: 1px 4px 1px 10px;
   border-radius: var(--mantine-radius-xl);
-  background: var(--mantine-primary-color-light);
-  color: var(--mantine-primary-color-light-color);
+  /* The Settings pages' neutral tag (SettingsChips' TagChip). */
+  background: var(--mantine-color-default-hover);
+  border: 1px solid var(--mantine-color-default-border);
+  color: var(--mantine-color-text);
   font-size: var(--mantine-font-size-xs);
   font-weight: 500;
   line-height: 1.6;
