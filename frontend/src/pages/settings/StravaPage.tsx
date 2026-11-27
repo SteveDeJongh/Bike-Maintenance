@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Alert, Loader, Stack } from '@mantine/core'
 import { useStravaStatus, useUnmappedGear } from '../../api/queries'
 import { useStravaSyncRunner } from '../../hooks/useStravaSyncRunner'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import RidesTab from '../../components/strava/rides/RidesTab'
 import GearTab from '../../components/strava/gear/GearTab'
 import StravaConnectionCard from '../../components/strava/StravaConnectionCard'
@@ -23,6 +24,7 @@ export default function StravaPage() {
   const regularSync = useStravaSyncRunner({ full: false })
   const fullSync = useStravaSyncRunner({ full: true })
   const { data: unmappedGear } = useUnmappedGear()
+  const phone = useIsMobile()
 
   function handleTabChange(value: StravaTab) {
     setSearchParams((prev) => {
@@ -57,7 +59,7 @@ export default function StravaPage() {
       {status?.connected && (
         <>
           <StravaTiles status={status} />
-          <StravaTabs value={tab} onChange={handleTabChange} gearCount={unmappedGear?.length ?? 0} ridesCount={status.attention_count} />
+          <StravaTabs value={tab} onChange={handleTabChange} gearCount={unmappedGear?.length ?? 0} ridesCount={status.attention_count} fullWidth={phone} />
 
           {tab === 'gear' ? (
             <GearTab />

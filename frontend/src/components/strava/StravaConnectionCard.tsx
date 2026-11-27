@@ -3,6 +3,7 @@ import { IconBrandStrava, IconChevronRight, IconDots } from '@tabler/icons-react
 import { Link } from 'react-router-dom'
 import { API_BASE_URL } from '../../api/client'
 import { useRefreshGear } from '../../api/mutations'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import type { useStravaSyncRunner } from '../../hooks/useStravaSyncRunner'
 import { formatDateTime } from '../../utils/datetime'
 import { syncFailureMessage } from '../../utils/strava'
@@ -49,6 +50,7 @@ export default function StravaConnectionCard({
   fullSync: SyncRunner
 }) {
   const refreshGear = useRefreshGear()
+  const phone = useIsMobile()
   const state = connectionCardState(status, {
     syncing: regularSync.syncing || fullSync.syncing,
     stillRunning: regularSync.stillRunning || fullSync.stillRunning,
@@ -68,10 +70,93 @@ export default function StravaConnectionCard({
               </Text>
             </Stack>
           </Group>
-          <Button component="a" href={CONNECT_URL}>
+          <Button component="a" href={CONNECT_URL} fullWidth={phone} style={phone ? { minHeight: 44 } : undefined}>
             Connect Strava
           </Button>
         </Group>
+      </Paper>
+    )
+  }
+
+  const tap = phone ? { minHeight: 44, flex: 1 } : undefined
+  const refreshButton = (
+    <Tooltip label="Re-reads your whole Strava history; it can take a minute or two." disabled={phone}>
+      <Button variant="outline" onClick={fullSync.sync} loading={fullSync.syncing} disabled={Boolean(status.full_sync_available_at)} style={tap}>
+        Refresh all rides
+      </Button>
+    </Tooltip>
+  )
+  const syncButton = (
+    <Button onClick={regularSync.sync} loading={regularSync.syncing} style={tap}>
+      Sync now
+    </Button>
+  )
+  const menu = (
+    <Menu position="bottom-end">
+      <Menu.Target>
+        <ActionIcon variant="subtle" color="gray" size={phone ? 44 : 'lg'} aria-label="More Strava actions">
+          <IconDots size={18} />
+        </ActionIcon>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item onClick={() => refreshGear.mutate()} disabled={refreshGear.isPending}>
+          Refresh gear list
+        </Menu.Item>
+        {/* Re-approves the same account; it disconnects nothing first. */}
+        <Menu.Item component="a" href={CONNECT_URL}>
+          Reconnect to Strava
+        </Menu.Item>
+        {phone && (
+          <Menu.Item component={Link} to="/settings/account">
+            Sign-in and disconnect · Account
+          </Menu.Item>
+        )}
+      </Menu.Dropdown>
+    </Menu>
+  )
+  const failure = state.failure && (
+    <Group justify="space-between" wrap="wrap" gap="xs">
+      <Text size="sm" c="red">
+        {syncFailureMessage(state.failure.code, state.failure.retryAt)}
+      </Text>
+      {state.failure.code === 'auth_failed' && (
+        <Button component="a" href={CONNECT_URL} size="xs" color="red" variant="light" style={phone ? { minHeight: 44 } : undefined}>
+          Reconnect Strava
+        </Button>
+      )}
+    </Group>
+  )
+  const stillRunning = state.stillRunning && ' Still running in the background.'
+
+  // Phone: the name and the menu, the short sync line, the two buttons side
+  // by side at 44px, then the last full refresh.
+  if (phone) {
+    return (
+      <Paper withBorder radius="md" p="sm">
+        <Stack gap="sm">
+          <Group gap="sm" wrap="nowrap" align="flex-start">
+            <StravaIconTile />
+            <Stack gap={2} style={{ minWidth: 0, flex: 1 }}>
+              <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
+                {state.title}
+              </Text>
+              <Text size="sm" c="dimmed">
+                {state.phoneSyncLine}
+                {stillRunning}
+              </Text>
+            </Stack>
+            {menu}
+          </Group>
+          <Group gap="xs" wrap="nowrap" grow>
+            {refreshButton}
+            {syncButton}
+          </Group>
+          {failure}
+          <Text size="xs" c="dimmed">
+            {state.phoneFullRefreshLine}
+            {state.cooldownLine && ` · ${state.cooldownLine}`}
+          </Text>
+        </Stack>
       </Paper>
     )
   }
@@ -89,52 +174,20 @@ export default function StravaConnectionCard({
               <Tooltip label={state.syncedAt ? formatDateTime(state.syncedAt) : 'Not synced yet'} disabled={state.kind === 'syncing'}>
                 <Text size="sm" c="dimmed" style={{ alignSelf: 'flex-start' }}>
                   {state.syncLine}
-                  {state.stillRunning && ' Still running in the background.'}
+                  {stillRunning}
                 </Text>
               </Tooltip>
             </Stack>
           </Group>
 
           <Group gap="xs" wrap="nowrap">
-            <Tooltip label="Re-reads your whole Strava history; it can take a minute or two.">
-              <Button variant="outline" onClick={fullSync.sync} loading={fullSync.syncing} disabled={Boolean(status.full_sync_available_at)}>
-                Refresh all rides
-              </Button>
-            </Tooltip>
-            <Button onClick={regularSync.sync} loading={regularSync.syncing}>
-              Sync now
-            </Button>
-            <Menu position="bottom-end">
-              <Menu.Target>
-                <ActionIcon variant="subtle" color="gray" size="lg" aria-label="More Strava actions">
-                  <IconDots size={18} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item onClick={() => refreshGear.mutate()} disabled={refreshGear.isPending}>
-                  Refresh gear list
-                </Menu.Item>
-                {/* Re-approves the same account; it disconnects nothing first. */}
-                <Menu.Item component="a" href={CONNECT_URL}>
-                  Reconnect to Strava
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
+            {refreshButton}
+            {syncButton}
+            {menu}
           </Group>
         </Group>
 
-        {state.failure && (
-          <Group justify="space-between" wrap="wrap" gap="xs">
-            <Text size="sm" c="red">
-              {syncFailureMessage(state.failure.code, state.failure.retryAt)}
-            </Text>
-            {state.failure.code === 'auth_failed' && (
-              <Button component="a" href={CONNECT_URL} size="xs" color="red" variant="light">
-                Reconnect Strava
-              </Button>
-            )}
-          </Group>
-        )}
+        {failure}
 
         <Divider />
         <Group justify="space-between" align="flex-start" wrap="wrap" gap="xs">

@@ -11,6 +11,8 @@ export type ConnectionCardState =
       title: string
       // "Syncing…", or "Last synced 12 min ago · 2,312 rides synced".
       syncLine: string
+      // The phone's shorter one: "Synced 12 min ago · 2,312 rides".
+      phoneSyncLine: string
       // The absolute time for the sync line's tooltip; null before a first sync.
       syncedAt: string | null
       // The live run's failure, else the credential's last one (resolveFailure).
@@ -19,6 +21,8 @@ export type ConnectionCardState =
       stillRunning: boolean
       // "Last full refresh Nov 18. It re-reads ..."
       fullRefreshLine: string
+      // The phone's: "Last full refresh Nov 18", no explainer.
+      phoneFullRefreshLine: string
       // "Available again at 3:40 pm" during the full refresh cooldown.
       cooldownLine: string | null
     }
@@ -38,18 +42,22 @@ export function connectionCardState(
   const running = syncing || stillRunning || status.sync_in_progress
   const failure = running ? null : resolveFailure(status, liveFailure)
   const rides = `${status.rides_total.toLocaleString()} ${status.rides_total === 1 ? 'ride' : 'rides'} synced`
-  const synced = status.last_synced_at ? `Last synced ${formatRelativeTimeShort(status.last_synced_at, now)}` : 'Not synced yet'
+  const ago = status.last_synced_at ? formatRelativeTimeShort(status.last_synced_at, now) : null
+  const synced = ago ? `Last synced ${ago}` : 'Not synced yet'
+  const lastFull = status.last_full_sync_at ? `Last full refresh ${formatShortDate(status.last_full_sync_at, now)}` : null
 
   return {
     kind: running ? 'syncing' : failure ? 'failed' : 'ok',
     title: status.athlete_name ? `Connected as ${status.athlete_name}` : 'Connected to Strava',
     syncLine: running ? 'Syncing…' : `${synced} · ${rides}`,
+    phoneSyncLine: running
+      ? 'Syncing…'
+      : `${ago ? `Synced ${ago}` : 'Not synced yet'} · ${status.rides_total.toLocaleString()} ${status.rides_total === 1 ? 'ride' : 'rides'}`,
     syncedAt: status.last_synced_at,
     failure,
     stillRunning,
-    fullRefreshLine: status.last_full_sync_at
-      ? `Last full refresh ${formatShortDate(status.last_full_sync_at, now)}. ${FULL_REFRESH_EXPLAINER}`
-      : `No full refresh yet. ${FULL_REFRESH_EXPLAINER}`,
+    fullRefreshLine: `${lastFull ?? 'No full refresh yet'}. ${FULL_REFRESH_EXPLAINER}`,
+    phoneFullRefreshLine: lastFull ?? 'No full refresh yet',
     cooldownLine: status.full_sync_available_at ? `Available again at ${availableAt(status.full_sync_available_at, now)}` : null,
   }
 }

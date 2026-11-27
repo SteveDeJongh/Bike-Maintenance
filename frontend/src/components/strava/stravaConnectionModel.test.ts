@@ -41,6 +41,17 @@ describe('the connection card', () => {
     expect(connectionCardState(status(), idle, now)).toMatchObject({ fullRefreshLine: expect.stringMatching(/^Last full refresh Nov 18\. It re-reads/) })
   })
 
+  it('has shorter lines for the phone', () => {
+    expect(connectionCardState(status(), idle, now)).toMatchObject({
+      phoneSyncLine: 'Synced 12 min ago · 2,312 rides',
+      phoneFullRefreshLine: 'Last full refresh Nov 18',
+    })
+    expect(connectionCardState(status({ last_full_sync_at: null }), { ...idle, syncing: true }, now)).toMatchObject({
+      phoneSyncLine: 'Syncing…',
+      phoneFullRefreshLine: 'No full refresh yet',
+    })
+  })
+
   it('falls back without a stored name, a first sync or a full refresh', () => {
     const state = connectionCardState(status({ athlete_name: null, last_synced_at: null, last_full_sync_at: null, rides_total: 1 }), idle, now)
     expect(state).toMatchObject({ title: 'Connected to Strava', syncLine: 'Not synced yet · 1 ride synced' })

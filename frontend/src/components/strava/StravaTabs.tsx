@@ -42,6 +42,9 @@ export default function StravaTabs({
         { value: 'gear', label: <TabLabel label="Gear" count={gearCount} /> },
         { value: 'rides', label: <TabLabel label="Rides" count={ridesCount} /> },
       ]}
+      // Full width on a phone, 38px or more tall.
+      size={fullWidth ? 'md' : 'sm'}
+      styles={fullWidth ? { label: { minHeight: 38, display: 'flex', alignItems: 'center', justifyContent: 'center' } } : undefined}
       style={{ alignSelf: fullWidth ? 'stretch' : 'flex-start' }}
     />
   )
