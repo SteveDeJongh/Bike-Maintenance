@@ -858,16 +858,64 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
   `/components/:id` highlights Components, and `/settings/*` (Settings →
   Strava included) highlights Settings, with no per-item overrides.
 - **Strava lives in Settings.** The old top-level Strava page is Settings → Strava
-  (`/settings/strava`, `pages/settings/StravaPage.tsx`, first in `SettingsLayout`'s
-  sub-menu and Settings' index), unchanged: the connection, Sync now and Refresh all
-  rides, then the Gear and Rides tabs (`?tab=gear|rides`, `&gear=<id>`). Every link
-  goes through `stravaSettingsPath` (`utils/stravaPaths.ts`); there's no `/strava`
-  route or redirect. Account → Sign-in methods still lists the Strava *sign-in*
-  identity separately: unlinking it there removes the `UserIdentity` only, so sync
-  (the `StravaCredential`) keeps working.
+  (`/settings/strava`, `pages/settings/StravaPage.tsx`, the first section), unchanged:
+  the connection, Sync now and Refresh all rides, then the Gear and Rides tabs
+  (`?tab=gear|rides`, `&gear=<id>`). Every link goes through `stravaSettingsPath`
+  (`utils/stravaPaths.ts`); there's no `/strava` route or redirect. Account → Sign-in
+  methods still lists the Strava *sign-in* identity separately: unlinking it there
+  removes the `UserIdentity` only, so sync (the `StravaCredential`) keeps working.
+- **Settings' sections are one config:** `pages/settings/settingsSections.ts`'s
+  `SETTINGS_SECTIONS` (key, path, label, icon, group, optional `badge`, description),
+  in order and grouped by `SETTINGS_GROUPS`:
+  - Sync: Strava;
+  - Tracking: Component categories, Service types, Bike types, Service alerts;
+  - You: Appearance, Account.
+
+  The desktop section menu, the phone section list and each page's header all read
+  it, so adding a section is one entry and one route. "Service alerts"
+  (`/settings/service-alerts`, `ServiceAlertsPage`, the `NotificationSetting` row)
+  was "Notifications". There's no redirect from `/settings/notifications`.
+- **`SettingsLayout`** picks the frame from `useIsMobile()`, whose synchronous first
+  read means no flash of the wrong one:
+  - **Desktop and tablet:**
+    - The page header is "Settings" with the dimmed line `SETTINGS_TAGLINE`.
+    - Then `SettingsSectionMenu` (`components/settings/`), a
+      `<nav aria-label="Settings sections">`:
+      - group labels;
+      - 40px React Router `NavLink`s, whose `aria-current="page"` drives the
+        active style (the panel surface, a border, semibold);
+      - Strava's `navBadgeCount` as an orange pill.
+    - The menu and the section share a wrapping flex row (menu `1 1 220px`, max
+      240px; section `999 1 560px`), so the menu stacks above the section before
+      the phone breakpoint.
+    - `/settings` (`SettingsIndex`) redirects to the first section.
+  - **Phone:**
+    - `/settings` is `SettingsSectionList`:
+      - a featured Strava card, with the connection line and an orange issue line
+        and border when gear or rides need a decision;
+      - the Tracking and You groups as cards of 56px rows, each with an icon, a
+        label, its current value and a chevron;
+      - the You group ends with Sign out (`useSignOut`, the same action as the
+        user menu and the More sheet).
+    - A section page shows no menu, only a 44px "‹ Settings" back link above it.
+    - The More sheet's Settings entry (`/settings`) opens the list.
+- **The phone list's values** (`settingsSectionList.ts`, each blank until its query
+  loads) come only from queries that are already cached or small per-user lists:
+  - **Strava card:** `GET /strava/status`, already mounted by `Layout`. Its
+    `last_synced_at`, `attention_count` and `unmapped_gear_count`
+    (`StravaGear.unmapped_for`) give the connection and issue lines.
+  - **Component categories:** `useAllCategories` (`component_category_settings`).
+  - **Service types and Bike types:** their list queries.
+  - **Service alerts:** `notification_settings` ("On · 5%" / "Off").
+  - **Appearance:** `useMantineColorScheme`, which is local.
+  - **Account:** `['me']`, for the email.
+- **Every section page starts with `SettingsPageHeader`**
+  (`components/settings/SettingsPageHeader.tsx`, `section` key and an optional
+  `actions` slot, e.g. "Add type"). It shows the section's title and description
+  from the config, and is the page's only heading.
 - **Nav badges:** a destination's `badge` (only `'stravaAttention'`, on Settings)
   shows a count via `navBadgeCount` -- beside Settings in the sidebar and the More
-  sheet, on the Strava item of the Settings sub-menu, and summed on the mobile More
+  sheet, on Strava in Settings' section menu, and summed on the mobile More
   tab's icon (`moreTabBadgeCount`); hidden at 0 and when Strava isn't connected. The
   count is `GET /strava/status`' `attention_count` (`StravaActivity.needs_attention_for`,
   the same definition as the Rides tab badge and Home's sync strip), read through
@@ -889,10 +937,6 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
   the right amount of bottom padding under page content automatically —
   the inset itself is applied as the footer's own `padding-bottom`, below
   the fixed-height tab row, not stacked on top of it.
-- **`SettingsLayout.tsx`** (its own always-visible sub-nav, next to
-  `<Outlet/>`) uses `useIsMobile()`: below `sm` its fixed-width vertical sidebar would force the page
-  wider than the viewport, so it swaps for a horizontally scrollable row
-  above the content instead of overflowing.
 - **`frontend/src/components/AppModal.tsx`** is the one shared wrapper every form modal renders through — **new modals must
   use this instead of Mantine's `Modal` directly.** On mobile it goes
   `fullScreen` with a slide-up transition (every modal is easier to use
@@ -947,8 +991,8 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
   service" button, the bike page's Up next Log service), or applied
   unconditionally in a component that only ever renders on mobile.
 - Every route under `Layout` either is a top-level `NAV_DESTINATIONS`
-  entry, a settings sub-page reachable from `SettingsLayout`'s own
-  always-visible sub-nav, or already has a visible "Back to…" link
+  entry, a settings section reachable from the desktop section menu or
+  the phone section list (each phone section has a "‹ Settings" back link), or already has a visible "Back to…" link
   (`BikeDetail`, `ComponentDetail`, `BikeSetup`) — confirmed deliberately,
   since an installed PWA has no browser back button to fall back on.
 

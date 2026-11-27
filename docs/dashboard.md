@@ -241,7 +241,7 @@ genuine data-model change deliberately not made speculatively here.
   with the bike name or "Not mounted" and `formatUsedOfTotal` ("192 / 200 km", where
   the total is used + remaining — the real due span, which a satisfier's own
   allowance can make differ from the nominal interval); grey "Dismissed until next
-  sync" / "Notifications off" badges on alerting rows only; and "Log service" —
+  sync" / "Alerts off" badges on alerting rows only; and "Log service" —
   `MaintenanceEventFormModal` as-is, pre-filled with the item's **position-1
   satisfier** (`primarySatisfier(item.satisfiers)`, `utils/serviceInterval.ts`, same
   default-satisfier convention as `ComponentDetail`'s own split button). Footer "All

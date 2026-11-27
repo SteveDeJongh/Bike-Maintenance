@@ -190,6 +190,12 @@ Frontend:
   (`utils/stravaPaths.ts`). A destination's `badge` key (Settings: `stravaAttention`,
   from `GET /strava/status`' `attention_count`) shows its count wherever it's listed,
   via `navBadgeCount`; never special-case one item in `Layout`.
+- **Settings' sections are one config too:** `pages/settings/settingsSections.ts`
+  (Sync / Tracking / You) feeds the desktop section menu, the phone section list at
+  `/settings` and every section's `SettingsPageHeader`, which is its only heading.
+  The desktop menu and the phone list are chosen by `useIsMobile()` in
+  `SettingsLayout`, never both. The phone list's values come only from cached or
+  small per-user queries.
 - **New lists are `DataList`s.** The one configurable `<Table>` left is the Strava page's
   Rides tab (no card view; it scrolls sideways on a phone). A pinned column always links
   somewhere. Non-configurable tables wrap in `Table.ScrollContainer` unless they

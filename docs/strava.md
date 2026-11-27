@@ -84,7 +84,7 @@
   matching Strava, not a gap.** `full_sync_started_at` is set by the controller right
   before enqueuing and cleared by the job in an `ensure`, so a crashed job still releases
   the lock (the staleness fallback above covers the case where even the `ensure` never
-  ran, e.g. a killed worker process). `GET /strava/status` exposes `last_full_sync_at`/`full_sync_available_at`/`full_sync_request_estimate` (data model above) and `max_bulk_resync` (below) alongside the existing incremental fields, plus the four failure columns described below, and `sync_in_progress`, and `attention_count` (`StravaActivity.needs_attention_for`, 0 when not connected) for the nav's Settings badge.
+  ran, e.g. a killed worker process). `GET /strava/status` exposes `last_full_sync_at`/`full_sync_available_at`/`full_sync_request_estimate` (data model above) and `max_bulk_resync` (below) alongside the existing incremental fields, plus the four failure columns described below, and `sync_in_progress`, `attention_count` (`StravaActivity.needs_attention_for`, 0 when not connected) for the nav's Settings badge, and `unmapped_gear_count` (`StravaGear.unmapped_for`, 0 when not connected) for the phone Settings list's Strava card.
 
   **`sync_in_progress`** (`StravaCredential#sync_in_progress?`) is true while either
   kind of sync is running: `sync_started_at` (incremental) or `full_sync_started_at`
