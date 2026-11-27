@@ -10,12 +10,13 @@ RSpec.describe "Strava", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(JSON.parse(response.body)).to eq(
-        "connected" => false, "athlete_id" => nil, "last_synced_at" => nil,
+        "connected" => false, "athlete_id" => nil, "athlete_name" => nil, "last_synced_at" => nil,
         "last_full_sync_at" => nil, "full_sync_available_at" => nil,
         "full_sync_request_estimate" => nil, "max_bulk_resync" => 25,
         "last_sync_failed_at" => nil, "last_sync_error" => nil,
         "last_sync_failed_kind" => nil, "last_sync_retry_at" => nil,
         "sync_in_progress" => false, "attention_count" => 0, "unmapped_gear_count" => 0,
+        "attention_with_gear_count" => 0, "attention_no_gear_count" => 0, "rides_total" => 0,
       )
     end
 
@@ -48,6 +49,26 @@ RSpec.describe "Strava", type: :request do
       create(:strava_credential, user: current_user)
       get "/strava/status"
       expect(JSON.parse(response.body)["unmapped_gear_count"]).to eq(1)
+    end
+
+    it "splits the rides needing attention by gear, counts every synced ride, and is 0 when disconnected" do
+      create(:strava_activity, user: current_user, bike: nil, gear_id: nil)
+      create(:strava_activity, user: current_user, bike: nil, gear_id: "")
+      create(:strava_activity, user: current_user, bike: nil, gear_id: "b1")
+      create(:strava_activity, user: current_user, bike: nil, gear_id: nil, ignored_at: Time.current)
+      create(:strava_activity, user: current_user, bike: create(:bike, user: current_user))
+      create(:strava_activity, user: create(:user), bike: nil, gear_id: nil)
+
+      get "/strava/status"
+      body = JSON.parse(response.body)
+      expect(body.values_at("attention_with_gear_count", "attention_no_gear_count", "rides_total")).to eq([ 0, 0, 0 ])
+
+      create(:strava_credential, user: current_user, athlete_name: "Jamie Rivera")
+      get "/strava/status"
+      body = JSON.parse(response.body)
+      expect(body.values_at("attention_with_gear_count", "attention_no_gear_count", "rides_total")).to eq([ 1, 2, 5 ])
+      expect(body["attention_with_gear_count"] + body["attention_no_gear_count"]).to eq(body["attention_count"])
+      expect(body["athlete_name"]).to eq("Jamie Rivera")
     end
 
     it "reports connected with the athlete_id when a credential exists" do
@@ -510,7 +531,7 @@ RSpec.describe "Strava", type: :request do
         "access_token" => "at",
         "refresh_token" => "rt",
         "expires_at" => 6.hours.from_now.to_i,
-        "athlete" => { "id" => 999 },
+        "athlete" => { "id" => 999, "firstname" => "Jamie", "lastname" => "Rivera" },
       )
 
       get "/auth/strava/callback", params: { code: "auth-code", scope: "activity:read_all", state: state }
@@ -519,6 +540,7 @@ RSpec.describe "Strava", type: :request do
       credential = current_user.reload.strava_credential
       expect(credential.access_token).to eq("at")
       expect(credential.athlete_id).to eq(999)
+      expect(credential.athlete_name).to eq("Jamie Rivera")
     end
 
     it "redirects to the frontend with athlete_already_linked when the athlete is already linked to a different account" do

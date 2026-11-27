@@ -67,6 +67,15 @@ class StravaActivity < ApplicationRecord
     ignored_gear_ids.any? ? scope.where("gear_id IS NULL OR gear_id NOT IN (?)", ignored_gear_ids) : scope
   end
 
+  # needs_attention_for split by whether Strava has a gear on the ride:
+  # with_gear rides wait on a gear decision (unmapped gear), without_gear
+  # rides have no bike set on Strava. The one place this split is made --
+  # Home's sync strip and Settings → Strava's tiles both read it.
+  def self.needs_attention_split(user, ignored_gear_ids: nil)
+    scope = needs_attention_for(user, ignored_gear_ids: ignored_gear_ids)
+    { with_gear: scope.where.not(gear_id: [ nil, "" ]), without_gear: scope.where(gear_id: [ nil, "" ]) }
+  end
+
   # Unattributed, and either the ride itself is ignored or its gear is
   # ignored (and not resurfaced). Deliberately not "ignored" in the bare
   # scope sense above (which is purely "ignored_at is set") -- this is the

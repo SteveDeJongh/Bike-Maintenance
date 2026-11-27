@@ -49,6 +49,7 @@ class StravaController < ApplicationController
       refresh_token: token_data.fetch("refresh_token"),
       expires_at: Time.at(token_data.fetch("expires_at")),
       athlete_id: athlete["id"],
+      athlete_name: [athlete["firstname"], athlete["lastname"]].compact.join(" ").presence,
       scope: params[:scope],
     )
     # Landing on the Strava page only makes sense for the "connect while
@@ -66,9 +67,11 @@ class StravaController < ApplicationController
 
   def status
     credential = current_user.strava_credential
+    split = StravaActivity.needs_attention_split(current_user) if credential
     render json: {
       connected: credential.present?,
       athlete_id: credential&.athlete_id,
+      athlete_name: credential&.athlete_name,
       last_synced_at: credential&.last_synced_at,
       last_full_sync_at: credential&.last_full_sync_at,
       full_sync_available_at: credential&.full_sync_available_at,
@@ -86,6 +89,12 @@ class StravaController < ApplicationController
       # Rides tab's and the sync strip's count) for the nav's Settings badge;
       # this query is already mounted on every page. 0 when not connected.
       attention_count: credential ? StravaActivity.needs_attention_for(current_user).count : 0,
+      # Settings → Strava's tiles: the same needs-attention rides split by
+      # whether Strava has a gear on them (StravaActivity.needs_attention_split,
+      # as Home's sync strip), and every synced ride. 0 when not connected.
+      attention_with_gear_count: credential ? split[:with_gear].count : 0,
+      attention_no_gear_count: credential ? split[:without_gear].count : 0,
+      rides_total: credential ? current_user.strava_activities.count : 0,
       # Strava gear needing a decision (StravaGear.unmapped_for -- the sync
       # strip's "unmapped gear"), for the phone Settings list's Strava card.
       # 0 when not connected.

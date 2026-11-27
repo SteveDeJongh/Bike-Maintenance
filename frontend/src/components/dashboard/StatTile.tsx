@@ -9,19 +9,23 @@ interface StatTileProps {
   aside?: ReactNode
   children?: ReactNode
   style?: CSSProperties
+  // An issue (e.g. Settings → Strava's "Needs a decision" above 0): the
+  // app's orange on the value and border.
+  tone?: 'issue'
 }
 
 // The shared summary-tile shell: small uppercase label, large value, dimmed
 // secondary line.
-export default function StatTile({ label, value, secondary, aside, children, style }: StatTileProps) {
+export default function StatTile({ label, value, secondary, aside, children, style, tone }: StatTileProps) {
+  const issue = tone === 'issue'
   return (
-    <Paper withBorder p="md" radius="md" style={style}>
+    <Paper withBorder p="md" radius="md" style={issue ? { borderColor: 'var(--mantine-color-orange-filled)', ...style } : style}>
       <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
         <Stack gap={4} style={{ minWidth: 0 }}>
           <Text size="xs" tt="uppercase" fw={600} c="dimmed" style={{ letterSpacing: '0.04em' }}>
             {label}
           </Text>
-          <Text fz={26} fw={700} lh={1.15}>
+          <Text fz={26} fw={700} lh={1.15} c={issue ? 'orange' : undefined}>
             {value}
           </Text>
           {secondary && (

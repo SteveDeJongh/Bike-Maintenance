@@ -58,8 +58,9 @@ module Dashboard
       # method's own inline query) is what keeps this count, the Rides tab's
       # "Needs attention" view, and its tab badge from ever disagreeing.
       unattributed = StravaActivity.needs_attention_for(user)
-      with_gear = unattributed.where.not(gear_id: [ nil, "" ])
-      without_gear = unattributed.where(gear_id: [ nil, "" ])
+      split = StravaActivity.needs_attention_split(user)
+      with_gear = split[:with_gear]
+      without_gear = split[:without_gear]
 
       {
         connected: credential.present?,

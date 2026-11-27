@@ -684,6 +684,10 @@ export type SyncFailureCode = 'rate_limited' | 'strava_unavailable' | 'auth_fail
 export interface StravaStatus {
   connected: boolean
   athlete_id: number | null
+  // The athlete's name from the last OAuth connect; null for a credential
+  // connected before it was stored (Settings → Strava then says "Connected
+  // to Strava").
+  athlete_name: string | null
   last_synced_at: string | null
   last_full_sync_at: string | null
   // null when a full refresh can be triggered right now; otherwise the
@@ -708,6 +712,13 @@ export interface StravaStatus {
   // Strava gear needing a decision (StravaGear.unmapped_for); 0 when not
   // connected. The phone Settings list's Strava card.
   unmapped_gear_count: number
+  // attention_count split by whether Strava has a gear on the ride
+  // (StravaActivity.needs_attention_split): waiting on a gear decision, or
+  // no bike set on Strava. They sum to attention_count. 0 when not connected.
+  attention_with_gear_count: number
+  attention_no_gear_count: number
+  // Every synced ride; 0 when not connected.
+  rides_total: number
 }
 
 interface StravaGearRow {

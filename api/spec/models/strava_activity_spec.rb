@@ -189,6 +189,20 @@ RSpec.describe StravaActivity, type: :model do
     end
   end
 
+  describe ".needs_attention_split" do
+    it "splits the needs-attention rides by whether Strava has a gear on them" do
+      user = create(:user)
+      on_gear = create(:strava_activity, user: user, bike: nil, gear_id: "b1")
+      no_gear = create(:strava_activity, user: user, bike: nil, gear_id: nil)
+      blank_gear = create(:strava_activity, user: user, bike: nil, gear_id: "")
+      create(:strava_activity, user: user, bike: nil, gear_id: nil, ignored_at: Time.current)
+
+      split = described_class.needs_attention_split(user)
+      expect(split[:with_gear]).to contain_exactly(on_gear)
+      expect(split[:without_gear]).to contain_exactly(no_gear, blank_gear)
+    end
+  end
+
   describe ".ignored_for" do
     it "includes a ride-ignored, unattributed ride" do
       user = create(:user)
