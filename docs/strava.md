@@ -84,7 +84,7 @@
   matching Strava, not a gap.** `full_sync_started_at` is set by the controller right
   before enqueuing and cleared by the job in an `ensure`, so a crashed job still releases
   the lock (the staleness fallback above covers the case where even the `ensure` never
-  ran, e.g. a killed worker process). `GET /strava/status` exposes `last_full_sync_at`/`full_sync_available_at`/`full_sync_request_estimate` (data model above) and `max_bulk_resync` (below) alongside the existing incremental fields, plus the four failure columns described below, and `sync_in_progress`, `attention_count` (`StravaActivity.needs_attention_for`, 0 when not connected) for the nav's Settings badge, and `unmapped_gear_count` (`StravaGear.unmapped_for`, 0 when not connected) for the phone Settings list's Strava card.
+  ran, e.g. a killed worker process). `GET /strava/status` exposes `last_full_sync_at`/`full_sync_available_at`/`full_sync_request_estimate` (data model above) and `max_bulk_resync` (below) alongside the existing incremental fields, plus the four failure columns described below, and `sync_in_progress`, `attention_count` (`StravaActivity.needs_attention_for`, 0 when not connected) for the nav's Settings badge, and `unmapped_gear_count` (`StravaGear.unmapped_for`, 0 when not connected) for the phone Settings list's Strava card. For Settings → Strava it also sends `athlete_name`, `rides_total`, and `attention_with_gear_count` / `attention_no_gear_count` — `attention_count` split by whether Strava has a gear on the ride (`StravaActivity.needs_attention_split`, the same split Home's sync strip reads), so the two always sum to it. All are 0 (or nil) when not connected.
 
   **`sync_in_progress`** (`StravaCredential#sync_in_progress?`) is true while either
   kind of sync is running: `sync_started_at` (incremental) or `full_sync_started_at`
@@ -163,32 +163,26 @@
   (re-ignoring just sets it to now again). Retired gear is never auto-ignored — retired
   on Strava often still means "this bike's history matters," especially when parts
   moved to a newer bike.
-- **Ride-level ignore and the Rides tab**: Settings → Strava (`/settings/strava`) is two Mantine `Tabs`
-  (`?tab=gear` default, `?tab=rides`) — Gear is the section above, unchanged; Rides is
-  `GET /strava/rides` (`Strava::RideLog`, plain ActiveRecord `where`/`order`/`offset`/
+- **Ride-level ignore and the Rides tab**: the Rides tab of Settings → Strava (see
+  "Settings → Strava" below) is `GET /strava/rides` (`Strava::RideLog`, plain ActiveRecord `where`/`order`/`offset`/
   `limit` over `StravaActivity.needs_attention_for`/`.ignored_for`/unfiltered — no raw
   SQL needed, unlike `Bikes::RideHistory`, since this list has no per-bike odometer to
   compute), filterable by `status` (`attention`/`ignored`/`all`, default `attention`),
   `bike_id` (only applied for `all`), sorted by `date`/`distance`. Each ride's
   `attribution`/`reason` (from `StravaActivity#attribution_status`/`#reason`, see the
-  data model above) drives a status badge and which row action shows: ignore (needs
-  attention), un-ignore (ignored by its own `ignored_at`, never offered for a
-  gear-ignored row — there's nothing on the ride itself to un-set), or "Resolve gear"
-  (an `unmapped_gear` row, linking to `?tab=gear&gear=<id>` — the Gear tab's matching
-  Unmapped gear row scrolls to and briefly highlights itself on mount when that param
-  is present). An attributed row (in practice, the `all` view) gets the shared
-  "Log service after this ride" action beside Re-sync instead — see "Ride history". `POST /strava/rides/ignore` (by `activity_ids` or `all_matching: true`
+  data model above) drives its Why badge and which row action shows (`rideActions`):
+  Ignore (needs attention), Un-ignore (ignored by its own `ignored_at`, never offered
+  for a gear-ignored row — there's nothing on the ride itself to un-set; that row
+  links to its gear instead), or "Resolve gear" (an `unmapped_gear` row, linking to
+  `?tab=gear&gear=<id>` — the Gear tab's matching row scrolls to and briefly
+  highlights itself on mount when that param is present). Log service, Re-sync and
+  View on Strava live in `RideDetailModal`, opened from the ride's name. `POST /strava/rides/ignore` (by `activity_ids` or `all_matching: true`
   — the latter always resolves against `needs_attention_for` server-side) and `POST
   /strava/rides/unignore` both silently skip ineligible ids rather than erroring,
-  matching the gear-ignore flow's "no confirm modal, fully reversible" philosophy. The
-  Rides tab adopts the sortable/configurable-table system as its eighth table
-  (`strava_rides`, see "Sortable, configurable tables" below) with bulk selection
-  ("select all N matching" resolved server-side, not limited to loaded rows) layered on
-  top; its own `status`/`bike_id`/`sort`/`order` are local ephemeral state, not
-  persisted via `TableViewPreference`, same convention as Ride history's own
-  `typeFilter`. A tab badge shows the live `attention` count even while the Gear tab is
-  active, sourced from the same query the Rides tab itself uses so the two never
-  disagree. `app/services/strava/ride_serialization.rb`
+  matching the gear-ignore flow's "no confirm modal, fully reversible" philosophy. Its
+  `status`/`bike_id`/`sort`/`order` are local ephemeral state, not persisted; its
+  Fields save through `useTableViewPreferences` (`strava_rides`).
+  `app/services/strava/ride_serialization.rb`
   (`Strava::RideSerialization::ATTRIBUTES`/`.base_json`) is the one shared ride-field
   serializer behind both this endpoint and the Bike detail page's own
   `GET /bikes/:id/rides` (see "Ride history" below) — no duplicated attribute list.
@@ -204,7 +198,7 @@
   something `SYNCED_TYPES` excludes, deletes the local row — the same
   "indistinguishable from deleted" rule full-refresh reconciliation already
   uses. `POST /strava/rides/resync` (`{ activity_ids: [...] }`) is the bulk
-  companion backing the Rides tab's "Needs attention" selection toolbar's
+  companion backing the Rides tab's "Needs attention" selection bar's
   "Resync selected" — `StravaController::MAX_BULK_RESYNC` (25) is a hard cap
   (`422` above it, not a silent truncation — a real request should never hit
   this; see the frontend routing below) on top of refreshing the access token
@@ -227,8 +221,8 @@
   or "select all N matching" (which has no bounded id list to resync
   individually at all), shows "Refresh all rides" instead, with a dimmed line
   spelling out the call-count tradeoff. That button fires the *same*
-  `useStravaSyncRunner({ full: true })` instance the Strava page header already
-  owns — `Strava.tsx` passes it down to `RidesTab` as a `fullSync` prop (the
+  `useStravaSyncRunner({ full: true })` instance the connection card already
+  uses — `StravaPage.tsx` passes it down to `RidesTab` as a `fullSync` prop (the
   same lift-state-as-props pattern `Dashboard.tsx` already uses for
   `DashboardHeader`) rather than the tab running a second independent poller for the
   same action.
@@ -278,6 +272,84 @@
    `BikesController#show` merges each
   installed component's batched `service_status` into the response the same way
   `#index` merges its own grouped stats.
+
+## Settings → Strava
+
+`/settings/strava` (`pages/settings/StravaPage.tsx`, components in
+`components/strava/`). Every action keeps its endpoint and invalidation.
+
+- **Connection card** (`StravaConnectionCard`, its states from
+  `connectionCardState` in `stravaConnectionModel.ts`):
+  - **Connected:** "Connected as {athlete_name}" (or "Connected to Strava" for a
+    credential connected before the name was stored), "Last synced 12 min ago ·
+    2,312 rides synced" (the absolute time in a tooltip), Refresh all rides and
+    Sync now (the page's two `useStravaSyncRunner`s), and a ⋯ menu with Refresh gear
+    list and Reconnect to Strava.
+  - **Footer:** "Last full refresh Nov 18" with what a full refresh does, "Available
+    again at 3:40 pm" during the cooldown, and a link to Settings → Account (sign-in
+    methods and disconnecting).
+  - **Syncing** (either runner, or the status's `sync_in_progress`): "Syncing…",
+    the buttons in their running state, "Still running in the background" past the
+    runner's poll cap.
+  - **Failed:** `resolveFailure` (the live run's failure, else the credential's
+    last one until a later sync succeeds), as a red line with Reconnect Strava for
+    `auth_failed`.
+  - **Not connected:** "Not connected" and Connect Strava; nothing else on the page.
+  - **No "Live updates on" pill.** The app can't tell whether the webhook
+    subscription is active: `strava.webhook_subscription_id` only says one was
+    created, nothing records incoming events, and asking Strava
+    (`list_push_subscriptions`) on every status poll would cost an API call per
+    tick. Showing it would need, for example, a `last_webhook_event_at` stamped by
+    `StravaWebhookEventJob`.
+- **Tiles** (`stravaTileValues`, in a `TileRow`):
+
+  | Tile | Value | Sub-line |
+  |---|---|---|
+  | Linked gear | mapped bikes (`GET /strava/mapped_gear`) | of all Strava bikes (mapped + unmapped + ignored gear) |
+  | Needs a decision | unmapped gear (`GET /strava/unmapped_gear`), orange above 0 | `attention_with_gear_count` rides not counted |
+  | Not tracked | ignored gear (`GET /strava/ignored_gear`) | by your choice |
+  | Rides to review | `attention_no_gear_count`, orange above 0 | no bike set on Strava |
+
+  The gear counts are the Gear tab's own lists, so tiles and bands always agree.
+  Rides on unmapped gear are tile 2's sub-line, so tile 4 never counts them again:
+  the two add up to the Rides tab's needs-attention count (and the nav badge).
+- **Tabs:** Gear and Rides as an inset `SegmentedControl` (`StravaTabs`), still
+  `?tab=gear|rides`, each with an orange count above 0 (gear needing a decision;
+  `attention_count`).
+- **Gear tab** (`gear/GearTab.tsx`, bands from `buildGearBands`): one panel of three
+  bands.
+  - **Needs a decision · N** (shown when empty: "Nothing to decide…"): each gear's
+    orange bike circle, name, Active/Retired on Strava chip, "New rides since
+    ignored" when resurfaced, and "Trek FX 3 · 214 rides · 3,480 km · last ride Nov
+    24". Retired gear leads with Track as retired bike and Don't track, then the
+    Map to a bike… select (with "+ Create new bike"); active gear has the select and
+    a ⋯ menu (`gearActionsLayout`).
+  - **Linked to a bike · N:** Strava gear → bike here, rides, distance, and Change,
+    which opens the reassign select (bikes with no gear of their own, and Unlink).
+  - **Not tracked · N:** collapsed, with what it leaves out, hidden at 0; rows show
+    since when, and Un-ignore.
+- **Rides tab** (`rides/RidesTab.tsx`, the rules in `ridesTabModel.ts`):
+  - **Toolbar:** Needs attention / Ignored / All rides pills (the list's
+    `status_counts`), Sort (date or distance, either order), Fields, the bike pill
+    on All rides, and the "Refresh all rides" hint.
+  - **Selection bar** (with any selection): the count, "Select all N that need
+    attention" (`all_matching`, Needs attention only, once every loaded row is
+    selected and more exist), Resync selected or Refresh all rides (the threshold
+    below), Ignore or Un-ignore selected, and Clear.
+  - **List:** a `DataList` of checkbox (Needs attention and Ignored), Date, Ride
+    (the name opens `RideDetailModal`), the chosen fields, and the row's actions.
+    Selected rows are tinted. The footer shows "Showing 7 of 7 · 186 km".
+  - **Fields** save as `strava_rides`, with the same column keys as the old table,
+    so a saved list carries over. `status` and `gear` are labelled Why and Strava
+    gear. The default is Why, Strava gear and Distance.
+- **Phone:**
+  - **Card:** stacks, with the buttons side by side at 44px.
+  - **Tabs:** full width.
+  - **Gear:** each gear to decide is its own orange-bordered card with every
+    button; linked gear is one card of rows, each opening Change.
+  - **Rides:** stacked rows (name, Why, "Commuter · 11.4 km", 44px actions), the
+    pills scrolling sideways, and Sort in a View sheet. The selection bar sticks
+    above the tab bar.
 
 ## Webhooks
 

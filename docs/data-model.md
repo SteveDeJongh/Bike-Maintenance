@@ -388,7 +388,9 @@
   expires_at, athlete_id (also unique — one Strava athlete can't be attached to two
   different app accounts; the identity-linking rules in "Authentication" below are
   what makes this safe now that Strava is also a sign-in method, not just a data
-  connection), scope, last_synced_at (nullable datetime). The latter is set
+  connection), athlete_name (nullable string: the athlete's first and last name from
+  the OAuth token exchange, stored on every connect, shown as Settings → Strava's
+  "Connected as …"), scope, last_synced_at (nullable datetime). The latter is set
   at the end of every `StravaSyncJob#perform`, including a run that finds no new
   activities — the only "last completed sync" signal in the app (the incremental sync
   cursor itself is still just `StravaActivity.maximum(:moved_at)`, unrelated). It's

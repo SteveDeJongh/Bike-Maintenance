@@ -189,15 +189,18 @@ Frontend:
   (`/settings/strava?tab=gear|rides`), always linked through `stravaSettingsPath`
   (`utils/stravaPaths.ts`). A destination's `badge` key (Settings: `stravaAttention`,
   from `GET /strava/status`' `attention_count`) shows its count wherever it's listed,
-  via `navBadgeCount`; never special-case one item in `Layout`.
+  via `navBadgeCount`; never special-case one item in `Layout`. Settings → Strava's
+  tiles, card and tabs are defined in `docs/strava.md` ("Settings → Strava"); its
+  needs-attention split by gear is `StravaActivity.needs_attention_split`, shared
+  with Home's sync strip, never re-derived.
 - **Settings' sections are one config too:** `pages/settings/settingsSections.ts`
   (Sync / Tracking / You) feeds the desktop section menu, the phone section list at
   `/settings` and every section's `SettingsPageHeader`, which is its only heading.
   The desktop menu and the phone list are chosen by `useIsMobile()` in
   `SettingsLayout`, never both. The phone list's values come only from cached or
   small per-user queries.
-- **New lists are `DataList`s.** The one configurable `<Table>` left is the Strava page's
-  Rides tab (no card view; it scrolls sideways on a phone). A pinned column always links
+- **New lists are `DataList`s.** No configurable `<Table>` is left (Settings → Strava's
+  Rides tab moved to `DataList`, keeping its `strava_rides` Fields). A pinned column always links
   somewhere. Non-configurable tables wrap in `Table.ScrollContainer` unless they
   genuinely fit at 390px.
 - Gate rendering of any component calling `useTableViewPreferences` on its preference
@@ -239,8 +242,7 @@ Frontend:
 
 ## Current phase
 
-Phase 5, Polish. Remaining work: deploy, charts. The Strava page's Rides tab
-still has no mobile card view (see `docs/frontend-ui.md`). Once deployed and
+Phase 5, Polish. Remaining work: deploy, charts. Once deployed and
 subscribed, webhooks push ride creates, edits and deletes; gear changes still need a
 sync, which stays manual until there's a deployed scheduler (`docs/strava.md`).
 
@@ -255,7 +257,7 @@ these docs (e.g. see "Strava integration") name the `##` headings listed here.
 - `docs/service-requirements.md` — **Service intervals and maintenance alerts**, **Batch
   service logging**. The due-point algorithm, batched position query, alert eligibility
   and dismissals, the requirement/satisfier UI, `ServiceSession` and `BatchServiceModal`.
-- `docs/strava.md` — **Strava integration**, **Webhooks**. OAuth, incremental and full sync,
+- `docs/strava.md` — **Strava integration**, **Settings → Strava**, **Webhooks**. OAuth, incremental and full sync,
   reconciliation, gear mapping/ignoring, ride ignore, single and bulk resync, sync
   failure recording, rate limits.
 - `docs/auth.md` — **Authentication**. Sessions/CSRF/CORS, `Auth::ResolveIdentity`,

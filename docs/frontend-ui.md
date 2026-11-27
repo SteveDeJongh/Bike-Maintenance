@@ -4,8 +4,9 @@
 
 ## Sortable, configurable tables
 
-Built from reusable pieces, not a one-off for any single page — in production use
-on one table now: the Strava page's Rides tab (`table_key` `strava_rides`). The Bikes
+Built from reusable pieces, not a one-off for any single page — no configurable
+`<Table>` is left. Settings → Strava's Rides tab (`strava_rides`) was the last; it's
+a `DataList` now (`docs/strava.md`, "Settings → Strava"). The Bikes
 list, the Components list, the bike page's installed components and the Maintenance
 page were tables too; they're now `DataList`s ("Bikes page", "Components page", "Bike
 page" and "Maintenance page" below), still saving through `useTableViewPreferences`
@@ -86,7 +87,7 @@ A future page can adopt the same UX without rework:
   `Component#total_distance`'s note above).
 
 **Non-configurable tables** (a plain `<Table>` with no `TableViewPreference` behind
-it — the Settings pages, the Strava page's gear tables) need the same phone-width
+it — the Settings pages) need the same phone-width
 consideration without any of this mechanism: wrap in Mantine's own
 `Table.ScrollContainer` with a sensible `minWidth` so the table scrolls
 horizontally instead of overflowing the page. Skip the wrapper only for a table
@@ -858,9 +859,9 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
   `/components/:id` highlights Components, and `/settings/*` (Settings →
   Strava included) highlights Settings, with no per-item overrides.
 - **Strava lives in Settings.** The old top-level Strava page is Settings → Strava
-  (`/settings/strava`, `pages/settings/StravaPage.tsx`, the first section), unchanged:
-  the connection, Sync now and Refresh all rides, then the Gear and Rides tabs
-  (`?tab=gear|rides`, `&gear=<id>`). Every link goes through `stravaSettingsPath`
+  (`/settings/strava`, `pages/settings/StravaPage.tsx`, the first section): the
+  connection card, four tiles, then the Gear and Rides tabs (`?tab=gear|rides`,
+  `&gear=<id>`), described in `docs/strava.md` ("Settings → Strava"). Every link goes through `stravaSettingsPath`
   (`utils/stravaPaths.ts`); there's no `/strava` route or redirect. Account → Sign-in
   methods still lists the Strava *sign-in* identity separately: unlinking it there
   removes the `UserIdentity` only, so sync (the `StravaCredential`) keeps working.
