@@ -333,8 +333,8 @@ export const STRAVA_RIDE_COLUMNS = [
 export type StravaRideColumn = (typeof STRAVA_RIDE_COLUMNS)[number]
 
 export const STRAVA_RIDE_COLUMN_LABELS: Record<StravaRideColumn, string> = {
-  status: 'Status',
-  gear: 'Gear',
+  status: 'Why',
+  gear: 'Strava gear',
   bike: 'Bike',
   distance_meters: 'Distance',
   ride_kind: 'Type',
@@ -355,7 +355,9 @@ export const STRAVA_RIDE_COLUMN_LABELS: Record<StravaRideColumn, string> = {
   ignored_at: 'Ignored on',
 }
 
-export const DEFAULT_STRAVA_RIDE_COLUMNS: StravaRideColumn[] = ['status', 'gear', 'bike', 'distance_meters', 'ride_kind', 'moving_time']
+// The Rides tab's default fields (Date and Ride are always shown). A saved
+// strava_rides preference keeps its own list.
+export const DEFAULT_STRAVA_RIDE_COLUMNS: StravaRideColumn[] = ['status', 'gear', 'distance_meters']
 
 // The Activity log's three kind chips -- each UI kind's display name,
 // Tabler icon name, and its matching meta.kind_counts key. 'service' covers
@@ -372,12 +374,12 @@ export const ACTIVITY_KIND_LABELS: Record<(typeof ACTIVITY_UI_KINDS)[number], st
 export const DEFAULT_ACTIVITY_KINDS: (typeof ACTIVITY_UI_KINDS)[number][] = ['ride']
 
 // Keyed by reason, with 'attributed' standing in for the null-reason
-// attributed case -- covers all five labels the Rides tab's Status column
-// shows. teal/yellow/gray mirror SERVICE_STATUS_COLORS' own ok/warning/
-// neutral convention rather than inventing new semantics.
+// attributed case -- covers all five labels the Rides tab's Why column
+// shows: orange for what needs attention (the app's issue colour, as on
+// Home), grey for what's set aside, teal for attributed.
 export const RIDE_STATUS_BADGE: Record<'unmapped_gear' | 'no_gear' | 'ride' | 'gear' | 'attributed', { label: string; color: string }> = {
-  unmapped_gear: { label: 'Unmapped gear', color: 'yellow' },
-  no_gear: { label: 'No gear on Strava', color: 'yellow' },
+  unmapped_gear: { label: 'Unmapped gear', color: 'orange' },
+  no_gear: { label: 'No gear on Strava', color: 'orange' },
   ride: { label: 'Ignored', color: 'gray' },
   gear: { label: 'Gear ignored', color: 'gray' },
   attributed: { label: 'Attributed', color: 'teal' },

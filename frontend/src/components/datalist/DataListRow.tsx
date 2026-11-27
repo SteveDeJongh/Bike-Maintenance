@@ -12,6 +12,8 @@ const TONE_BACKGROUND = {
   // A service session's header and its events (the Maintenance page):
   // half of the band background, so a session reads as one block.
   session: 'color-mix(in srgb, var(--mantine-color-default-hover) 50%, transparent)',
+  // A selected row (the Strava Rides tab's checkboxes): a faint primary tint.
+  selected: 'color-mix(in srgb, var(--mantine-primary-color-light) 60%, transparent)',
 } as const
 
 // One DataList row: the whole row is the click target and a keyboard
