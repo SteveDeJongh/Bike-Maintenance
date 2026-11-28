@@ -761,8 +761,12 @@ Mantine's color-scheme support — nothing on the backend:
   flash of the wrong theme on load (there's no SSR to render Mantine's
   `ColorSchemeScript` component server-side, so it's hand-written instead,
   reading the same localStorage key `localStorageColorSchemeManager` uses).
-- `frontend/src/pages/settings/AppearancePage.tsx` — the user-facing control
-  (a `SegmentedControl` calling `useMantineColorScheme().setColorScheme`).
+- `frontend/src/pages/settings/AppearancePage.tsx` — the user-facing control:
+  `ThemeCards`, a radio group of System (Mantine's `auto`, the default),
+  Light and Dark cards calling `useMantineColorScheme().setColorScheme` at once.
+  Each card's preview is drawn from the theme object (`previewPalette`), not the
+  active scheme's CSS variables, so it shows its own scheme: the one deliberate
+  place both schemes appear together.
 
 The accent is a custom 10-shade "radar" green used as `primaryColor` in both
 modes (a deep, readable-on-white shade in light mode; a bright phosphor-green
@@ -999,7 +1003,8 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
 
 ## Settings pages
 
-The four tracking sections under Settings. Each opens with `SettingsPageHeader`
+The tracking sections, Account and Appearance under Settings (Strava has its own,
+`docs/strava.md`). Each opens with `SettingsPageHeader`
 (on a phone its actions become a full-width button) and ends with a dimmed note.
 Tags are `SettingsChips`: `TagChip` is a neutral pill, and `AllChip` is the dashed
 "all"/"none" pill.
@@ -1034,6 +1039,21 @@ Tags are `SettingsChips`: `TagChip` is a neutral pill, and `AllChip` is the dash
   - **Categories with their own setting:** `categoryOverrides`.
 
   Save sits in the header.
+
+- **Account** (`AccountPage`, `components/settings/account/`): four `<section>`
+  panels.
+  - **Profile:** name and email; the email status beside its label (`emailStatus`).
+  - **Password:** Change or Set password. The form is in a modal (it was inline).
+    There's no "Last changed" line, because no password timestamp is stored.
+  - **Sign-in methods** (`signInRows`): Link or Unlink. Unlink is disabled with a
+    tooltip on the last way to sign in.
+    - Google shows only when already linked, since its sign-in isn't built.
+    - Strava's row has no ride-sync note, because its sign-in identity and the
+      sync credential are separate records (`docs/auth.md`).
+  - **Delete account:** a red-bordered panel with today's `confirmDelete` /
+    password re-auth.
+- **Appearance** (`AppearancePage`): the Theme panel (`ThemeCards`, see "Theming").
+  The choice is stored per device; three cards to a row on a phone.
 
 The phone layouts reuse each list's stacked `DataListRow`s: category rows expand
 on tap, with the switches as labelled rows inside. Tap targets are 44px

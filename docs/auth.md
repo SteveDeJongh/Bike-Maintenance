@@ -54,7 +54,7 @@ Real login — email/password and Strava (Google designed for but deferred, see 
   in order:
   1. An identity already exists for `(provider, uid)` → sign in that user. If
      a different `current_user` is already signed in (the explicit "link"
-     flow from Account settings hit an identity owned by someone else),
+     flow from Settings → Account hit an identity owned by someone else),
      raise `AlreadyLinkedToAnotherUser` instead.
   2. No identity yet, but `current_user` is signed in (the link flow) →
      attach the identity to `current_user`.
