@@ -1,27 +1,26 @@
-import { SegmentedControl, Stack, Text, useMantineColorScheme } from '@mantine/core'
+import { Paper, Stack, Text, Title } from '@mantine/core'
 import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
+import ThemeCards from '../../components/settings/appearance/ThemeCards'
 
-const OPTIONS = [
-  { label: 'Light', value: 'light' },
-  { label: 'Dark', value: 'dark' },
-  { label: 'System', value: 'auto' },
-]
-
+// Settings → Appearance (docs/frontend-ui.md, "Settings pages"): the Theme
+// panel. The choice applies at once and is kept per device.
 export default function AppearancePage() {
-  const { colorScheme, setColorScheme } = useMantineColorScheme()
-
   return (
-    <Stack maw={360}>
+    <Stack>
       <SettingsPageHeader section="appearance" />
-      <Text c="dimmed">
-        Choose a light or dark theme, or follow your system setting. Applies immediately and is
-        remembered on this device.
-      </Text>
-      <SegmentedControl
-        value={colorScheme}
-        onChange={(value) => setColorScheme(value as 'light' | 'dark' | 'auto')}
-        data={OPTIONS}
-      />
+      <Paper component="section" aria-labelledby="appearance-theme" withBorder radius="md" p="md">
+        <Stack gap="md">
+          <Stack gap={2}>
+            <Title id="appearance-theme" order={4} fz="md">
+              Theme
+            </Title>
+            <Text size="sm" c="dimmed">
+              System follows your phone or computer&apos;s light or dark setting.
+            </Text>
+          </Stack>
+          <ThemeCards />
+        </Stack>
+      </Paper>
     </Stack>
   )
 }
