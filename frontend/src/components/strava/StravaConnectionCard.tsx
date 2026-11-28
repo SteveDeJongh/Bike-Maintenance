@@ -1,6 +1,7 @@
-import { ActionIcon, Anchor, Box, Button, Divider, Group, Menu, Paper, Stack, Text, Tooltip } from '@mantine/core'
-import { IconBrandStrava, IconChevronRight, IconDots } from '@tabler/icons-react'
+import { ActionIcon, Anchor, Button, Divider, Group, Menu, Paper, Stack, Text, Tooltip } from '@mantine/core'
+import { IconChevronRight, IconDots } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
+import StravaIconTile from './StravaIconTile'
 import { API_BASE_URL } from '../../api/client'
 import { useRefreshGear } from '../../api/mutations'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -13,28 +14,6 @@ import type { StravaStatus } from '../../types/models'
 type SyncRunner = ReturnType<typeof useStravaSyncRunner>
 
 const CONNECT_URL = `${API_BASE_URL}/auth/strava`
-
-// Strava's brand orange is kept to this icon tile (its guidelines); every
-// issue elsewhere on the page uses the app's own orange.
-function StravaIconTile() {
-  return (
-    <Box
-      w={40}
-      h={40}
-      style={{
-        flexShrink: 0,
-        borderRadius: 'var(--mantine-radius-md)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'var(--strava-orange)',
-        background: 'color-mix(in srgb, var(--strava-orange) 14%, transparent)',
-      }}
-    >
-      <IconBrandStrava size={22} stroke={1.75} />
-    </Box>
-  )
-}
 
 // Settings → Strava's connection panel (docs/strava.md, "Settings →
 // Strava"): who's connected and the last sync, Refresh all rides and Sync
