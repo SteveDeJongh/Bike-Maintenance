@@ -120,3 +120,36 @@ export function nameKeyAction(key: string): 'commit' | 'revert' | null {
   if (key === 'Escape') return 'revert'
   return null
 }
+
+export const NEW_BIKE_TYPE_NAME = 'New bike type'
+
+// Add bike type creates the type at once, under a placeholder name no
+// other type has (ignoring case): "New bike type", then "New bike type 2"...
+export function uniqueNewName(bikeTypes: Pick<BikeType, 'name'>[]): string {
+  const taken = new Set(bikeTypes.map((type) => type.name.trim().toLocaleLowerCase()))
+  if (!taken.has(NEW_BIKE_TYPE_NAME.toLocaleLowerCase())) return NEW_BIKE_TYPE_NAME
+  for (let n = 2; ; n++) {
+    const name = `${NEW_BIKE_TYPE_NAME} ${n}`
+    if (!taken.has(name.toLocaleLowerCase())) return name
+  }
+}
+
+// After a delete: the next type in the list, or the previous one when the
+// deleted type was last, or none when it was the only one.
+export function selectionAfterDelete(sortedIds: number[], deletedId: number): number | undefined {
+  const index = sortedIds.indexOf(deletedId)
+  const remaining = sortedIds.filter((id) => id !== deletedId)
+  if (remaining.length === 0) return undefined
+  if (index === -1) return remaining[0]
+  return remaining[Math.min(index, remaining.length - 1)]
+}
+
+// The delete confirmation. Deleting nullifies bikes.bike_type_id, so
+// bikes using the type keep their parts and just lose the type.
+export function deleteMessage(name: string, bikes: UsingBike[], bikeTypeId: number): string {
+  const using = bikesUsingType(bikes, bikeTypeId)
+  if (using.length === 0) return `Delete "${name}"?`
+  if (using.length === 1) return `${using[0].name} uses this type. It keeps its parts and loses the type.`
+  const who = using.length === 2 ? `${using[0].name} and ${using[1].name}` : `${using.length} bikes`
+  return `${who} use this type. They keep their parts and lose the type.`
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SETTINGS_SECTIONS, settingsSection, settingsSectionsByGroup } from './settingsSections'
+import { SETTINGS_SECTIONS, settingsBackLink, settingsSection, settingsSectionsByGroup } from './settingsSections'
 import { navBadgeCount, navBadgeSources } from '../../components/navDestinations'
 
 describe('the settings sections', () => {
@@ -30,5 +30,16 @@ describe('the settings sections', () => {
     expect(navBadgeCount(strava, navBadgeSources({ connected: true, attention_count: 4 }))).toBe(4)
     expect(navBadgeCount(strava, navBadgeSources({ connected: true, attention_count: 0 }))).toBeNull()
     expect(navBadgeCount(strava, navBadgeSources({ connected: false, attention_count: 4 }))).toBeNull()
+  })
+})
+
+describe("a phone section's back link", () => {
+  it("goes back to the Bike types list from a type's editor", () => {
+    expect(settingsBackLink('/settings/bike-types', '?type=4')).toEqual({ to: '/settings/bike-types', label: 'Bike types' })
+  })
+
+  it('goes back to Settings from everywhere else', () => {
+    expect(settingsBackLink('/settings/bike-types', '')).toEqual({ to: '/settings', label: 'Settings' })
+    expect(settingsBackLink('/settings/component-categories', '?type=4')).toEqual({ to: '/settings', label: 'Settings' })
   })
 })

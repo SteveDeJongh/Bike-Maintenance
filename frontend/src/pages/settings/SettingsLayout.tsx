@@ -1,11 +1,11 @@
 import { Anchor, Box, Stack, Text, Title } from '@mantine/core'
-import { Link, Navigate, Outlet, useMatch } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation, useMatch } from 'react-router-dom'
 import { IconChevronLeft } from '@tabler/icons-react'
 import SettingsSectionList from '../../components/settings/SettingsSectionList'
 import SettingsSectionMenu from '../../components/settings/SettingsSectionMenu'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { MOBILE_TAP_TARGET_STYLE } from '../../utils/touchTarget'
-import { SETTINGS_SECTIONS, SETTINGS_TAGLINE } from './settingsSections'
+import { SETTINGS_SECTIONS, SETTINGS_TAGLINE, settingsBackLink } from './settingsSections'
 
 // The frame around every Settings section (docs/frontend-ui.md, "Layout
 // and navigation"). Desktop and tablet: the page header, then the section
@@ -18,16 +18,19 @@ import { SETTINGS_SECTIONS, SETTINGS_TAGLINE } from './settingsSections'
 export default function SettingsLayout() {
   const isMobile = useIsMobile()
   const onIndex = useMatch('/settings') != null
+  const location = useLocation()
 
   // Phone: /settings is the section list (SettingsIndex); a section shows
-  // only a back link to it above its own header -- no menu.
+  // only a back link above its own header -- no menu. The link goes back to
+  // the section list, or from Bike types' editor to its list.
   if (isMobile) {
     if (onIndex) return <Outlet />
+    const back = settingsBackLink(location.pathname, location.search)
     return (
       <Stack gap="xs">
-        <Anchor component={Link} to="/settings" size="sm" style={{ ...MOBILE_TAP_TARGET_STYLE, alignItems: 'center', alignSelf: 'flex-start', gap: 2 }}>
+        <Anchor component={Link} to={back.to} size="sm" style={{ ...MOBILE_TAP_TARGET_STYLE, alignItems: 'center', alignSelf: 'flex-start', gap: 2 }}>
           <IconChevronLeft size={16} stroke={2} />
-          Settings
+          {back.label}
         </Anchor>
         <Outlet />
       </Stack>

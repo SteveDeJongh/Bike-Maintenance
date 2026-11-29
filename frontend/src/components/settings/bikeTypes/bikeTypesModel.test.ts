@@ -5,15 +5,18 @@ import {
   checkAll,
   checkedCount,
   clearAll,
+  deleteMessage,
   listSubline,
   nameKeyAction,
   orderedCategories,
   preCheckLabel,
   resolveNameCommit,
   selectBikeType,
+  selectionAfterDelete,
   sortBikeTypes,
   toggleCategory,
   trackableCategories,
+  uniqueNewName,
   usedBy,
   usedByText,
   validateBikeTypeName,
@@ -142,5 +145,28 @@ describe('the Name input', () => {
     expect(nameKeyAction('Enter')).toBe('commit')
     expect(nameKeyAction('Escape')).toBe('revert')
     expect(nameKeyAction('a')).toBeNull()
+  })
+})
+
+describe('adding a type', () => {
+  it('picks a placeholder name no other type has, ignoring case', () => {
+    expect(uniqueNewName([{ name: 'Road' }])).toBe('New bike type')
+    expect(uniqueNewName([{ name: 'new bike type' }, { name: 'New bike type 2' }])).toBe('New bike type 3')
+  })
+})
+
+describe('deleting a type', () => {
+  it('selects the next type, or the previous one when it was last', () => {
+    expect(selectionAfterDelete([1, 2, 3], 2)).toBe(3)
+    expect(selectionAfterDelete([1, 2, 3], 3)).toBe(2)
+    expect(selectionAfterDelete([1, 2, 3], 1)).toBe(2)
+    expect(selectionAfterDelete([1], 1)).toBeUndefined()
+  })
+
+  it('says which bikes keep their parts and lose the type', () => {
+    expect(deleteMessage('Road', [bike('Libre CR/DL', 1)], 1)).toBe('Libre CR/DL uses this type. It keeps its parts and loses the type.')
+    expect(deleteMessage('Road', [bike('A', 1), bike('B', 1)], 1)).toBe('A and B use this type. They keep their parts and lose the type.')
+    expect(deleteMessage('Road', [bike('A', 1), bike('B', 1), bike('C', 1)], 1)).toBe('3 bikes use this type. They keep their parts and lose the type.')
+    expect(deleteMessage('Road', [bike('Old', 1, '2025-01-01')], 1)).toBe('Delete "Road"?')
   })
 })

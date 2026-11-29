@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react'
-import { Anchor, Box, Checkbox, Divider, Group, Paper, Stack, Text, TextInput } from '@mantine/core'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { Anchor, Box, Button, Checkbox, Divider, Group, Paper, Stack, Text, TextInput } from '@mantine/core'
 import { Link } from 'react-router-dom'
 import { parseApiError } from '../../../api/errors'
 import { categoryLabel } from '../../../constants'
@@ -31,14 +31,27 @@ export default function BikeTypeEditor({
   bikes,
   trackable,
   phone,
+  focusName,
+  onDelete,
+  deleting,
 }: {
   bikeType: BikeType
   bikeTypes: BikeType[]
   bikes: Bike[]
   trackable: string[]
   phone: boolean
+  // Just added: focus the placeholder name, selected, ready to type over.
+  focusName: boolean
+  // Called with a hook that drops a still-pending save, for the page to
+  // run once the delete is confirmed.
+  onDelete: (beforeDelete: () => void) => void
+  deleting: boolean
 }) {
-  const { categories, changeCategories, saveName, status, retry } = useBikeTypeAutosave(bikeType)
+  const { categories, changeCategories, saveName, status, retry, discardPending } = useBikeTypeAutosave(bikeType)
+  const nameInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (focusName) nameInput.current?.select()
+  }, [focusName])
   const checked = checkedCount(categories, trackable)
 
   const [draft, setDraft] = useState(bikeType.name)
@@ -73,6 +86,7 @@ export default function BikeTypeEditor({
       <Stack gap="lg">
         <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm">
           <TextInput
+            ref={nameInput}
             label="Name"
             value={draft}
             onChange={(event) => {
@@ -117,7 +131,16 @@ export default function BikeTypeEditor({
 
         <Stack gap="sm">
           <Divider />
-          <Group justify="flex-end">
+          <Group justify="space-between" wrap="wrap" gap="sm" style={phone ? { flexDirection: 'column-reverse', alignItems: 'stretch' } : undefined}>
+            <Button
+              variant="outline"
+              color="red"
+              onClick={() => onDelete(discardPending)}
+              loading={deleting}
+              fullWidth={phone}
+            >
+              Delete type
+            </Button>
             <SaveStatusLine status={status} onRetry={retry} />
           </Group>
         </Stack>

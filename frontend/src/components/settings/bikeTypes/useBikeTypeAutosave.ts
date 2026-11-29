@@ -96,6 +96,11 @@ export function useBikeTypeAutosave(bikeType: BikeType) {
     }
   }
 
+  // Before a delete: a pending change would only PATCH a deleted type.
+  function discardPending() {
+    saverRef.current?.cancel()
+  }
+
   const status: SaveStatus = inFlight > 0 ? 'saving' : failed ? 'error' : 'saved'
-  return { categories, changeCategories, saveName, status, retry }
+  return { categories, changeCategories, saveName, status, retry, discardPending }
 }

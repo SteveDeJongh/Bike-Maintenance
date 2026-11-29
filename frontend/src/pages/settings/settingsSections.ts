@@ -117,3 +117,12 @@ export function settingsSectionsByGroup(
     (group) => group.sections.length > 0,
   )
 }
+
+// The phone's back link above a section. Bike types' editor
+// (/settings/bike-types?type=<id>) is a second screen, so it goes back to
+// the list; everything else goes back to the section list at /settings.
+export function settingsBackLink(pathname: string, search: string): { to: string; label: string } {
+  const bikeTypes = settingsSection('bike-types').path
+  if (pathname.replace(/\/$/, '') === bikeTypes && new URLSearchParams(search).has('type')) return { to: bikeTypes, label: 'Bike types' }
+  return { to: '/settings', label: 'Settings' }
+}
