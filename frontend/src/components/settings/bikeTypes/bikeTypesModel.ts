@@ -1,17 +1,58 @@
-import type { Bike } from '../../../types/models'
+import type { Bike, BikeType, ComponentCategorySetting } from '../../../types/models'
 
-// The bikes (not retired: a retired bike won't be set up again) using a
-// preset, read as "Used by Juan Solo", "Used by Juan Solo and Libre",
-// "Used by 3 bikes", or "No bikes yet".
-export function bikeTypeUsedBy(bikes: Pick<Bike, 'name' | 'retired_on' | 'bike_type_id'>[], bikeTypeId: number): string {
-  const using = bikes.filter((bike) => bike.bike_type_id === bikeTypeId && !bike.retired_on)
-  if (using.length === 0) return 'No bikes yet'
-  if (using.length === 1) return `Used by ${using[0].name}`
-  if (using.length === 2) return `Used by ${using[0].name} and ${using[1].name}`
-  return `Used by ${using.length} bikes`
+type UsingBike = Pick<Bike, 'id' | 'name' | 'retired_on' | 'bike_type_id'>
+
+// The bikes using a preset -- not retired ones: a retired bike won't be set
+// up again, so its preset no longer matters.
+export function bikesUsingType<B extends UsingBike>(bikes: B[], bikeTypeId: number): B[] {
+  return bikes.filter((bike) => bike.bike_type_id === bikeTypeId && !bike.retired_on)
 }
 
-// A preset's categories in the app's category order (useAllCategories).
+// The editor's "Used by" line: names one or two bikes (the editor links
+// each), counts three or more, or says there are none.
+export type UsedBy = { kind: 'none' } | { kind: 'named'; bikes: UsingBike[] } | { kind: 'count'; count: number }
+
+export function usedBy(bikes: UsingBike[], bikeTypeId: number): UsedBy {
+  const using = bikesUsingType(bikes, bikeTypeId)
+  if (using.length === 0) return { kind: 'none' }
+  if (using.length <= 2) return { kind: 'named', bikes: using }
+  return { kind: 'count', count: using.length }
+}
+
+export function usedByText(used: UsedBy): string {
+  if (used.kind === 'none') return 'No bikes use this type yet'
+  if (used.kind === 'count') return `Used by ${used.count} bikes`
+  return `Used by ${used.bikes.map((bike) => bike.name).join(' and ')}`
+}
+
+// The trackable categories the editor shows -- the app's category order
+// (useAllCategories), minus anything turned off in Component categories (a
+// missing settings row is trackable, as in BikeSetup).
+export function trackableCategories(allCategories: string[], settings: Pick<ComponentCategorySetting, 'category' | 'trackable'>[]): string[] {
+  return allCategories.filter((category) => settings.find((setting) => setting.category === category)?.trackable ?? true)
+}
+
+// How many of the trackable categories a preset pre-checks. Untracked
+// leftovers in default_categories aren't counted, so the list's "7 parts"
+// and the editor's "7 of 12" always agree.
+export function checkedCount(stored: string[], trackable: string[]): number {
+  return trackable.filter((category) => stored.includes(category)).length
+}
+
+export function preCheckLabel(checked: number, total: number): string {
+  return `Pre-check on setup · ${checked} of ${total}`
+}
+
+// The list row's dimmed line: "7 parts · Libre CR/DL", "3 parts · 2 bikes",
+// "9 parts · no bikes yet".
+export function listSubline(parts: number, bikes: UsingBike[], bikeTypeId: number): string {
+  const using = bikesUsingType(bikes, bikeTypeId)
+  const partsText = `${parts} ${parts === 1 ? 'part' : 'parts'}`
+  const bikesText = using.length === 0 ? 'no bikes yet' : using.length === 1 ? using[0].name : `${using.length} bikes`
+  return `${partsText} · ${bikesText}`
+}
+
+// A preset's categories in the app's category order, unknown ones last.
 export function orderedCategories(categories: string[], categoryOrder: string[]): string[] {
   const rank = (category: string) => {
     const index = categoryOrder.indexOf(category)
@@ -20,6 +61,16 @@ export function orderedCategories(categories: string[], categoryOrder: string[])
   return [...categories].sort((a, b) => rank(a) - rank(b))
 }
 
-export function preChecksLabel(count: number): string {
-  return `Pre-checks ${count} ${count === 1 ? 'category' : 'categories'}`
+// Alphabetical, case- and accent-insensitive, id as the tie-break so the
+// order is stable.
+export function sortBikeTypes<T extends Pick<BikeType, 'id' | 'name'>>(types: T[]): T[] {
+  return [...types].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id - b.id)
+}
+
+// Which type is selected: ?type= when it names one; otherwise the first on
+// desktop, and none on a phone (where no selection means the list screen).
+export function selectBikeType<T extends Pick<BikeType, 'id'>>(sorted: T[], typeParam: string | null, phone: boolean): T | undefined {
+  const fromParam = typeParam == null ? undefined : sorted.find((type) => String(type.id) === typeParam)
+  if (fromParam) return fromParam
+  return phone ? undefined : sorted[0]
 }

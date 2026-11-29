@@ -1,0 +1,91 @@
+/* Settings → Bike types: the list and the editor's category tiles. Theme
+   tokens only. The selected row sits one step above the panel surface
+   (Paper: body in light mode, dark-6 in dark mode). */
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  min-height: 56px;
+  padding: 8px var(--mantine-spacing-md);
+  color: var(--mantine-color-text);
+  text-decoration: none;
+}
+
+.listRow + .listRow {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.listRow:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.listRow[aria-current='true'] {
+  background: var(--mantine-color-gray-1);
+}
+
+:global([data-mantine-color-scheme='dark']) .listRow[aria-current='true'] {
+  background: var(--mantine-color-dark-5);
+}
+
+.listRow:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.listChevron {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.listRow[aria-current='true'] .listChevron {
+  color: var(--mantine-primary-color-filled);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--mantine-spacing-xs);
+}
+
+.tilesPhone {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+/* A real <label> around the checkbox, so the whole tile toggles it. */
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  cursor: pointer;
+}
+
+.tilesPhone .tile {
+  min-height: 44px;
+}
+
+/* The same tint as a selected filter pill (Button variant="light"). */
+.tile[data-checked] {
+  background: var(--mantine-primary-color-light);
+  border-color: var(--mantine-primary-color-light-color);
+  color: var(--mantine-color-text);
+}
+
+.tile:has(:focus-visible) {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+}
+
+.tileLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
