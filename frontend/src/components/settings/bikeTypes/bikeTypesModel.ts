@@ -74,3 +74,49 @@ export function selectBikeType<T extends Pick<BikeType, 'id'>>(sorted: T[], type
   if (fromParam) return fromParam
   return phone ? undefined : sorted[0]
 }
+
+// Building each PATCH's default_categories. Every helper starts from the
+// stored array, which can hold categories the editor doesn't show (turned
+// off in Component categories after the preset was made) -- those are
+// always kept.
+export function toggleCategory(stored: string[], category: string): string[] {
+  return stored.includes(category) ? stored.filter((entry) => entry !== category) : [...stored, category]
+}
+
+export function checkAll(stored: string[], trackable: string[]): string[] {
+  return [...stored, ...trackable.filter((category) => !stored.includes(category))]
+}
+
+export function clearAll(stored: string[], trackable: string[]): string[] {
+  return stored.filter((category) => !trackable.includes(category))
+}
+
+export const NAME_REQUIRED = 'Enter a name'
+export const NAME_TAKEN = "That name's already taken. Try another."
+
+// Mirrors BikeType's validation (present, unique per user ignoring case),
+// so an invalid name is never sent.
+export function validateBikeTypeName(draft: string, bikeTypes: Pick<BikeType, 'id' | 'name'>[], selfId: number): string | null {
+  const name = draft.trim()
+  if (!name) return NAME_REQUIRED
+  const lower = name.toLocaleLowerCase()
+  if (bikeTypes.some((type) => type.id !== selfId && type.name.trim().toLocaleLowerCase() === lower)) return NAME_TAKEN
+  return null
+}
+
+// What a blur or Enter does with the Name input's draft.
+export type NameCommit = { kind: 'noop' } | { kind: 'invalid'; error: string } | { kind: 'save'; name: string }
+
+export function resolveNameCommit(draft: string, savedName: string, bikeTypes: Pick<BikeType, 'id' | 'name'>[], selfId: number): NameCommit {
+  const error = validateBikeTypeName(draft, bikeTypes, selfId)
+  if (error) return { kind: 'invalid', error }
+  const name = draft.trim()
+  return name === savedName ? { kind: 'noop' } : { kind: 'save', name }
+}
+
+// The Name input's keys: Enter commits, Escape reverts to the saved name.
+export function nameKeyAction(key: string): 'commit' | 'revert' | null {
+  if (key === 'Enter') return 'commit'
+  if (key === 'Escape') return 'revert'
+  return null
+}

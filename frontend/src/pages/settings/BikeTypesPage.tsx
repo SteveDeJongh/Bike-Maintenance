@@ -40,7 +40,7 @@ export default function BikeTypesPage() {
   }
 
   const list = <BikeTypeList bikeTypes={sorted} selectedId={selected?.id} bikes={bikes ?? []} trackable={trackable} phone={phone} />
-  const editor = selected && <BikeTypeEditor key={selected.id} bikeType={selected} bikes={bikes ?? []} trackable={trackable} phone={phone} />
+  const editor = selected && <BikeTypeEditor key={selected.id} bikeType={selected} bikeTypes={sorted} bikes={bikes ?? []} trackable={trackable} phone={phone} />
 
   return (
     <Stack>

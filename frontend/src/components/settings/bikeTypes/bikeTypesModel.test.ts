@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import {
+  NAME_REQUIRED,
+  NAME_TAKEN,
+  checkAll,
   checkedCount,
+  clearAll,
   listSubline,
+  nameKeyAction,
   orderedCategories,
   preCheckLabel,
+  resolveNameCommit,
   selectBikeType,
   sortBikeTypes,
+  toggleCategory,
   trackableCategories,
   usedBy,
   usedByText,
+  validateBikeTypeName,
 } from './bikeTypesModel'
 
 let nextId = 1
@@ -86,5 +94,53 @@ describe('the list order and the selection', () => {
     expect(selectBikeType(types, null, true)).toBeUndefined()
     expect(selectBikeType(types, '99', true)).toBeUndefined()
     expect(selectBikeType([], null, false)).toBeUndefined()
+  })
+})
+
+describe("building a PATCH's categories", () => {
+  const trackable = ['chain', 'cassette', 'tire_rear']
+  // 'dropper' was turned off in Component categories after the preset was made.
+  const stored = ['dropper', 'chain']
+
+  it('keeps untracked categories through a toggle', () => {
+    expect(toggleCategory(stored, 'cassette')).toEqual(['dropper', 'chain', 'cassette'])
+    expect(toggleCategory(stored, 'chain')).toEqual(['dropper'])
+  })
+
+  it('Check all adds every trackable one and keeps the untracked ones', () => {
+    expect(checkAll(stored, trackable)).toEqual(['dropper', 'chain', 'cassette', 'tire_rear'])
+  })
+
+  it('Clear all removes only the trackable ones', () => {
+    expect(clearAll(['dropper', 'chain', 'cassette'], trackable)).toEqual(['dropper'])
+  })
+})
+
+describe('the Name input', () => {
+  const types = [
+    { id: 1, name: 'Road' },
+    { id: 2, name: 'Gravel' },
+  ]
+
+  it('needs a name', () => {
+    expect(validateBikeTypeName('   ', types, 1)).toBe(NAME_REQUIRED)
+  })
+
+  it("rejects another type's name, ignoring case, but allows its own", () => {
+    expect(validateBikeTypeName(' gravel ', types, 1)).toBe(NAME_TAKEN)
+    expect(validateBikeTypeName('ROAD', types, 1)).toBeNull()
+  })
+
+  it('saves a valid, changed, trimmed name on blur or Enter', () => {
+    expect(resolveNameCommit(' Endurance ', 'Road', types, 1)).toEqual({ kind: 'save', name: 'Endurance' })
+    expect(resolveNameCommit('Road ', 'Road', types, 1)).toEqual({ kind: 'noop' })
+    expect(resolveNameCommit('', 'Road', types, 1)).toEqual({ kind: 'invalid', error: NAME_REQUIRED })
+    expect(resolveNameCommit('Gravel', 'Road', types, 1)).toEqual({ kind: 'invalid', error: NAME_TAKEN })
+  })
+
+  it('commits on Enter and reverts on Escape', () => {
+    expect(nameKeyAction('Enter')).toBe('commit')
+    expect(nameKeyAction('Escape')).toBe('revert')
+    expect(nameKeyAction('a')).toBeNull()
   })
 })
