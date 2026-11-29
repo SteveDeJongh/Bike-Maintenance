@@ -903,6 +903,8 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
       - the You group ends with Sign out (`useSignOut`, the same action as the
         user menu and the More sheet).
     - A section page shows no menu, only a 44px "‹ Settings" back link above it.
+      The one exception is Bike types' editor (`?type=`), a second screen, whose
+      link is "‹ Bike types" (`settingsBackLink`).
     - The More sheet's Settings entry (`/settings`) opens the list.
 - **The phone list's values** (`settingsSectionList.ts`, each blank until its query
   loads) come only from queries that are already cached or small per-user lists:
@@ -1028,11 +1030,64 @@ Tags are `SettingsChips`: `TagChip` is a neutral pill, and `AllChip` is the dash
     the defaults.
 - **Service types** (`ServiceTypesPage`): the search and category filter
   (`filterServiceTypes`), then a `DataList` whose rows open `ServiceTypeEditModal`.
-- **Bike types** (`BikeTypesPage`): a card grid
-  (`repeat(auto-fill, minmax(300px, 1fr))`, stacked on a phone).
-  - **Each card:** "Used by" (`bikeTypeUsedBy`, non-retired bikes) and the
-    pre-checked categories as chips in category order.
-  - **`BikeTypeModal`** creates and edits, from the header or the dashed card.
+- **Bike types** (`BikeTypesPage`, `components/settings/bikeTypes/`): a list of
+  types beside an editor for the selected one, with no modal.
+  - **Layout:** a wrapping flex row, with the list at `1 1 220px` (max 280px) and
+    the editor at `999 1 420px`, so the editor stacks under the list when the
+    window is narrow.
+  - **The list** (`BikeTypeList`) is alphabetical (`sortBikeTypes`). Each row is
+    a React Router link to `?type=<id>`, at least 56px tall, with
+    `aria-current` on the selected one:
+    - The name, and a dimmed line (`listSubline`): "7 parts · Libre CR/DL",
+      "3 parts · 2 bikes" or "9 parts · no bikes yet".
+    - "Parts" counts only the preset's *trackable* categories (`checkedCount`),
+      the same number as the editor's count.
+    - The list shows the saved name, so it doesn't re-sort until a rename saves.
+  - **Links, not a listbox:** on desktop the links `replace` and keep the scroll
+    position, so Back leaves the page; on a phone they push.
+  - **Selection** (`selectBikeType`): `?type=` when it names a type. Otherwise
+    desktop selects the first type (without rewriting the URL), and a phone
+    shows the list.
+  - **The editor** (`BikeTypeEditor`, keyed by id):
+    - **Name.**
+    - **"Used by"** (`usedBy`/`usedByText`, non-retired bikes): one or two
+      bike names, each linked; "Used by 3 bikes"; or "No bikes use this type
+      yet".
+    - **Categories:** "Pre-check on setup · 7 of 12" with Check all and Clear
+      all, then a grid of checkbox tiles (real `<label>`s). The grid holds the
+      trackable categories only (`trackableCategories`), in
+      `useAllCategories()` order. A checked tile uses the
+      `--mantine-primary-color-light` tint, the same as a selected toolbar
+      pill.
+    - **Footer:** Delete type, and the save status.
+  - **Saving as you go** (`useBikeTypeAutosave`):
+    - **Categories:** the checkboxes are optimistic. A burst of clicks goes out
+      as one PATCH of the full `default_categories`, 500 ms after the last
+      click (`createDebouncedSaver`: one request in flight, then at most one
+      follow-up). Each array is built from the *stored* one (`toggleCategory`,
+      `checkAll`, `clearAll`), so a category untracked since the preset was
+      made survives. A failure rolls back to the last saved array. A pending
+      change is flushed on unmount, so switching type doesn't drop it.
+    - **The name** saves on blur or Enter. `validateBikeTypeName` checks it
+      inline first: "Enter a name", or "That name's already taken. Try
+      another." for a case-insensitive duplicate. An invalid name is never
+      sent. Escape reverts.
+    - **Status:** "Saved · only affects bikes you set up from now on",
+      "Saving…", or a red "Couldn't save. Try again", where "Try again"
+      resends what failed.
+  - **Add bike type** creates the type at once as "New bike type" (made unique
+    by `uniqueNewName`) with no categories, then opens it with the name
+    selected (router state `focusName`).
+  - **Delete type** uses `confirmDelete` with `deleteMessage`, e.g. "Libre CR/DL
+    uses this type. It keeps its parts and loses the type." Afterwards the next
+    type is selected, or the previous one if it was last
+    (`selectionAfterDelete`).
+  - **No types:** the shared `EmptyState` (`components/EmptyState.tsx`) with
+    Add bike type.
+  - **Phone:** two screens. `/settings/bike-types` is the list, with Add as the
+    header's full-width button. `?type=<id>` is the editor alone, with tiles
+    one or two per row at 44px and Delete stacked under the status.
+
 - **Service alerts** (`ServiceAlertsPage`): three panels.
   - **Show service alerts.**
   - **Warn me early:** the threshold, with the live example (`serviceAlertExample`).

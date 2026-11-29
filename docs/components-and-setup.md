@@ -294,10 +294,12 @@ from a user-editable **bike type** preset.
   existing bike** — there's no `after_save` hook on `Bike#bike_type_id` at all, so
   this is true by construction, not by a check that could drift out of sync.
 - `BikeFormModal` gets a clearable "Type" `Select`; Settings → Bike types
-  (`BikeTypesPage.tsx`, a card per type) is where types are added, renamed and
-  deleted, and their `default_categories` edited, through `BikeTypeModal` (a
-  `MultiSelect` built from `useAllCategories()`). Each card's "Used by" counts the
-  type's non-retired bikes from the bikes list. A preset only changes what's
+  (`BikeTypesPage.tsx`, a list beside an editor; `docs/frontend-ui.md`,
+  "Settings pages") is where types are added, renamed and deleted, and their
+  `default_categories` edited, saving as you go. The editor shows trackable
+  categories only, but each PATCH is built from the stored array, so untracked
+  ones survive. "Used by" counts the type's non-retired bikes from the bikes
+  list. A preset only changes what's
   pre-checked the next time a bike is set up (including `/bikes/:id/setup` on an
   existing bike, for categories it doesn't track yet); it never changes what a bike
   already tracks.
