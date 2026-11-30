@@ -51,6 +51,10 @@ class StravaController < ApplicationController
       athlete_id: athlete["id"],
       athlete_name: [athlete["firstname"], athlete["lastname"]].compact.join(" ").presence,
       scope: params[:scope],
+      # A reconnect is what fixes an auth_failed sync, so a failure recorded
+      # against the old tokens no longer applies (and would otherwise keep
+      # automatic syncs skipping as "auth_failed").
+      last_sync_failed_at: nil, last_sync_error: nil, last_sync_failed_kind: nil, last_sync_retry_at: nil,
     )
     # Landing on the Strava page only makes sense for the "connect while
     # already signed in" path -- a fresh sign-in via Strava has nowhere
@@ -112,8 +116,11 @@ class StravaController < ApplicationController
   # POST /strava/sync -- full: true re-reads the user's entire Strava
   # history (and reconciles rides gone from Strava); without it, behavior
   # is unchanged. The cooldown only gates the full-refresh path -- an
-  # incremental sync has no such limit.
+  # incremental sync has no such limit. auto: true is the app's automatic
+  # sync on open/focus (auto_sync): the server decides whether it runs.
   def sync
+    return auto_sync if ActiveModel::Type::Boolean.new.cast(params[:auto])
+
     if ActiveModel::Type::Boolean.new.cast(params[:full])
       credential = current_user.strava_credential
 
@@ -375,6 +382,27 @@ class StravaController < ApplicationController
   end
 
   private
+
+  # POST /strava/sync with auto: true (docs/strava.md, "Automatic sync").
+  # Starts an incremental sync without the full gear refresh only when
+  # StravaCredential#auto_sync_skip_reason allows it -- checked, and
+  # sync_started_at stamped, under the credential's row lock so two
+  # requests arriving together start one sync. A skip is never an error:
+  # 202 { started: true } or 200 { started: false, reason: }.
+  def auto_sync
+    credential = current_user.strava_credential
+    return render json: { started: false, reason: "not_connected" } if credential.nil?
+
+    reason = nil
+    credential.with_lock do
+      reason = credential.auto_sync_skip_reason
+      credential.update!(sync_started_at: Time.current) if reason.nil?
+    end
+    return render json: { started: false, reason: reason } if reason
+
+    StravaSyncJob.perform_later(current_user.id, full_gear: false)
+    render json: { started: true }, status: :accepted
+  end
 
   def rides_json(rides)
     ignored_gear_ids = StravaGear.ignored_for(current_user).pluck(:strava_gear_id)

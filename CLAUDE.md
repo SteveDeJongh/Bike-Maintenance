@@ -153,7 +153,7 @@ Auth and CORS:
 
 Frontend:
 - **Strava sync completion is detected in one place**: `useSyncCompletionWatcher`,
-  mounted once in `Layout.tsx`, polls `GET /strava/status` while `sync_in_progress`
+  mounted once in `Layout.tsx` (beside `useAutoSync`, the automatic sync on open/focus), polls `GET /strava/status` while `sync_in_progress`
   (`strava_credentials.sync_started_at`/`full_sync_started_at`, cleared in the job's
   `ensure`, self-healing after `RUNNING_TIMEOUT`) and invalidates `RIDE_DATA_GROUPS`
   when a sync timestamp changes. Page-scoped polling dies on navigation, so never
@@ -242,9 +242,12 @@ Frontend:
 
 ## Current phase
 
-Phase 5, Polish. Remaining work: deploy, charts. Once deployed and
-subscribed, webhooks push ride creates, edits and deletes; gear changes still need a
-sync, which stays manual until there's a deployed scheduler (`docs/strava.md`).
+Phase 5, Polish. Remaining work: deploy, charts. The app syncs Strava automatically
+when opened or brought to the front, if the last sync is over 30 minutes old
+(`useAutoSync`, "Automatic sync" in `docs/strava.md`). Once deployed and
+subscribed, webhooks push ride creates, edits and deletes, and the automatic sync
+becomes the safety net. A full gear refresh still needs "Sync now", "Refresh gear
+list", or `strava:sync_all` once a deployed scheduler runs it nightly.
 
 ## Further docs
 
@@ -257,7 +260,7 @@ these docs (e.g. see "Strava integration") name the `##` headings listed here.
 - `docs/service-requirements.md` — **Service intervals and maintenance alerts**, **Batch
   service logging**. The due-point algorithm, batched position query, alert eligibility
   and dismissals, the requirement/satisfier UI, `ServiceSession` and `BatchServiceModal`.
-- `docs/strava.md` — **Strava integration**, **Settings → Strava**, **Webhooks**. OAuth, incremental and full sync,
+- `docs/strava.md` — **Strava integration**, **Settings → Strava**, **Automatic sync**, **Webhooks**. OAuth, incremental and full sync,
   reconciliation, gear mapping/ignoring, ride ignore, single and bulk resync, sync
   failure recording, rate limits.
 - `docs/auth.md` — **Authentication**. Sessions/CSRF/CORS, `Auth::ResolveIdentity`,

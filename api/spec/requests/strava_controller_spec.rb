@@ -137,6 +137,84 @@ RSpec.describe "Strava", type: :request do
       expect(response).to have_http_status(:accepted)
     end
 
+    describe "with auto: true" do
+      def auto_sync
+        post "/strava/sync", params: { auto: true }, as: :json
+        JSON.parse(response.body)
+      end
+
+      def expect_skipped(reason)
+        expect { expect(auto_sync).to eq("started" => false, "reason" => reason) }.not_to have_enqueued_job(StravaSyncJob)
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "starts an incremental sync without the full gear refresh and stamps sync_started_at" do
+        credential = create(:strava_credential, user: current_user, last_synced_at: 31.minutes.ago)
+
+        expect { expect(auto_sync).to eq("started" => true) }
+          .to have_enqueued_job(StravaSyncJob).with(current_user.id, full_gear: false)
+        expect(response).to have_http_status(:accepted)
+        expect(credential.reload.sync_started_at).to be_within(5.seconds).of(Time.current)
+      end
+
+      it "starts when Strava has never been synced" do
+        create(:strava_credential, user: current_user, last_synced_at: nil)
+
+        expect { auto_sync }.to have_enqueued_job(StravaSyncJob).with(current_user.id, full_gear: false)
+      end
+
+      it "starts once an old failure is past the window" do
+        create(:strava_credential, user: current_user, last_synced_at: 2.hours.ago,
+          last_sync_failed_at: 31.minutes.ago, last_sync_error: "strava_unavailable")
+
+        expect { auto_sync }.to have_enqueued_job(StravaSyncJob)
+      end
+
+      it "skips when Strava isn't connected" do
+        expect_skipped("not_connected")
+      end
+
+      it "skips when the last sync is recent" do
+        create(:strava_credential, user: current_user, last_synced_at: 10.minutes.ago)
+
+        expect_skipped("recent")
+      end
+
+      it "skips while a sync (incremental or full) is in progress" do
+        credential = create(:strava_credential, user: current_user, sync_started_at: 1.minute.ago)
+        expect_skipped("in_progress")
+
+        credential.update!(sync_started_at: nil, full_sync_started_at: 1.minute.ago)
+        expect_skipped("in_progress")
+      end
+
+      it "skips after a recent failure, or before a rate limit's retry time" do
+        credential = create(:strava_credential, user: current_user, last_synced_at: 2.hours.ago,
+          last_sync_failed_at: 5.minutes.ago, last_sync_error: "strava_unavailable")
+        expect_skipped("failed_recently")
+
+        credential.update!(last_sync_failed_at: 2.hours.ago, last_sync_error: "rate_limited",
+          last_sync_retry_at: 10.minutes.from_now)
+        expect_skipped("failed_recently")
+      end
+
+      it "skips when the last failure needs Strava reconnecting, however old" do
+        create(:strava_credential, user: current_user, last_synced_at: 2.days.ago,
+          last_sync_failed_at: 1.day.ago, last_sync_error: "auth_failed")
+
+        expect_skipped("auth_failed")
+      end
+
+      it "starts only one sync when asked twice in a row" do
+        create(:strava_credential, user: current_user, last_synced_at: 2.hours.ago)
+
+        expect do
+          expect(auto_sync).to eq("started" => true)
+          expect(auto_sync).to eq("started" => false, "reason" => "in_progress")
+        end.to have_enqueued_job(StravaSyncJob).exactly(:once)
+      end
+    end
+
     describe "with full: true" do
       it "enqueues a full-refresh job and sets full_sync_started_at" do
         credential = create(:strava_credential, user: current_user)
@@ -541,6 +619,25 @@ RSpec.describe "Strava", type: :request do
       expect(credential.access_token).to eq("at")
       expect(credential.athlete_id).to eq(999)
       expect(credential.athlete_name).to eq("Jamie Rivera")
+    end
+
+    it "clears a recorded sync failure on reconnect, so automatic syncs resume" do
+      create(:strava_credential, user: current_user, athlete_id: 999, last_sync_failed_at: 1.minute.ago,
+        last_sync_error: "auth_failed", last_sync_failed_kind: "incremental")
+      state = authorize_and_capture_state
+      client = instance_double(Strava::Client)
+      allow(Strava::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:exchange_code).with("auth-code").and_return(
+        "access_token" => "at", "refresh_token" => "rt", "expires_at" => 6.hours.from_now.to_i,
+        "athlete" => { "id" => 999 },
+      )
+
+      get "/auth/strava/callback", params: { code: "auth-code", scope: "activity:read_all", state: state }
+
+      credential = current_user.reload.strava_credential
+      expect(credential.last_sync_error).to be_nil
+      expect(credential.last_sync_failed_at).to be_nil
+      expect(credential.auto_sync_skip_reason).to be_nil
     end
 
     it "redirects to the frontend with athlete_already_linked when the athlete is already linked to a different account" do

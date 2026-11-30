@@ -9,6 +9,11 @@ class StravaCredential < ApplicationRecord
   FULL_SYNC_COOLDOWN = 15.minutes
   RUNNING_TIMEOUT = 10.minutes
 
+  # An automatic sync (POST /strava/sync with auto: true, sent when the app
+  # is opened or brought to the front) starts only when the last successful
+  # sync is older than this -- and not within this long of a failure.
+  AUTO_SYNC_AFTER = 30.minutes
+
   belongs_to :user
 
   validates :access_token, :refresh_token, :athlete_id, :expires_at, presence: true
@@ -76,6 +81,27 @@ class StravaCredential < ApplicationRecord
 
   private def near_expiry?
     expires_at <= Time.current + REFRESH_BUFFER
+  end
+
+  # Why an automatic sync shouldn't start now, or nil when it should. Checked
+  # (and sync_started_at stamped) under this row's lock by the controller,
+  # so two tabs or devices asking at once start one sync between them.
+  # - auth_failed: Strava needs reconnecting; retrying can't help.
+  # - in_progress: either kind of sync is already running.
+  # - failed_recently: a failure within AUTO_SYNC_AFTER, or a rate-limit
+  #   retry time still ahead -- so a failing sync isn't retried on every
+  #   focus (the failure UI already says so).
+  # - recent: the last successful sync is within AUTO_SYNC_AFTER.
+  def auto_sync_skip_reason(now = Time.current)
+    return "auth_failed" if last_sync_error == "auth_failed"
+    return "in_progress" if sync_in_progress?
+    if (last_sync_failed_at.present? && last_sync_failed_at > now - AUTO_SYNC_AFTER) ||
+        (last_sync_retry_at.present? && last_sync_retry_at > now)
+      return "failed_recently"
+    end
+    return "recent" if last_synced_at.present? && last_synced_at > now - AUTO_SYNC_AFTER
+
+    nil
   end
 
   # Roughly how many Strava API calls a full refresh would cost right now:

@@ -6,6 +6,7 @@ import EmailVerificationBanner from './EmailVerificationBanner'
 import { useCurrentUser } from '../api/queries'
 import { useSignOut } from '../hooks/useSignOut'
 import { useSyncCompletionWatcher } from '../hooks/useSyncCompletionWatcher'
+import { useAutoSync } from '../hooks/useAutoSync'
 import type { NavBadgeSources, NavIcon } from './navDestinations'
 import {
   MORE_DESTINATIONS,
@@ -37,8 +38,10 @@ export default function Layout() {
   const [moreOpened, setMoreOpened] = useState(false)
   const moreActive = MORE_DESTINATIONS.some((d) => isDestinationActive(d, location.pathname))
   // Mounted here, not on any one page, so a Strava sync's completion is
-  // noticed (and ride data refreshed) whichever page the user is on.
+  // noticed (and ride data refreshed) whichever page the user is on. The
+  // automatic sync on open/focus lives beside it, once, for the same reason.
   useSyncCompletionWatcher()
+  useAutoSync()
   const badgeSources = useNavBadgeSources()
 
   return (

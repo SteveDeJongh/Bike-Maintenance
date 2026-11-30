@@ -33,12 +33,17 @@
   redirecting with `?error=invalid_state` otherwise — without this, a victim's browser
   could be made to finish the callback with an attacker's code, linking the attacker's
   Strava athlete to the victim's account.
-- Sync is triggered manually for now (`POST /strava/sync` enqueues `StravaSyncJob`) via
-  a "Sync now" button on Settings → Strava (`/settings/strava`). `bin/rails strava:sync_all`
-  exists for a future production scheduler (e.g. a Render Cron Job) to call once the app
-  is actually deployed — not wired up to anything automatic yet, since there's no
-  deployed host. Once the app is deployed and subscribed, ride creates, edits and
-  deletes arrive by webhook (see "Webhooks" below); gear changes still need a sync.
+- Sync starts in three ways:
+  - **Automatically,** when the app is opened or brought back to the front and the
+    last sync is over 30 minutes old (see "Automatic sync").
+  - **"Sync now"** on Settings → Strava (`/settings/strava`), through `POST
+    /strava/sync`, which enqueues `StravaSyncJob`.
+  - **`bin/rails strava:sync_all`**, for a future nightly scheduler (e.g. a Render
+    Cron Job) once the app is deployed. Nothing runs it yet.
+
+  Once the app is deployed and subscribed, ride creates, edits and deletes arrive by
+  webhook (see "Webhooks" below), and the automatic sync becomes the safety net. A
+  full gear refresh still needs "Sync now", "Refresh gear list" or the nightly run.
 - `StravaSyncJob` pages `GET /athlete/activities` incrementally, using
   `StravaActivity.maximum(:moved_at) - CURSOR_OVERLAP` (3 days) as the `after` cursor
   (no separate "last synced" column). The overlap exists because webhook events write
@@ -369,6 +374,46 @@
   - **Rides:** stacked rows (name, Why, "Commuter · 11.4 km", 44px actions), the
     pills scrolling sideways, and Sort in a View sheet. The selection bar sticks
     above the tab bar.
+
+## Automatic sync
+
+When the app is opened, or brought back to the front, it syncs if the last
+successful sync is over 30 minutes old, with no button press. Before webhooks are
+live, this is the main way new rides arrive. Once they are, it's the safety net for
+a missed event.
+
+- **Triggers** (`useAutoSync`, mounted once in `Layout.tsx` beside
+  `useSyncCompletionWatcher`, never per page):
+  - the first `GET /strava/status` read after the app loads for a signed-in user;
+  - `visibilitychange` to `visible`. It doesn't also listen for `focus`, which
+    fires alongside and would double up.
+- **Client pre-check** (`shouldRequestAutoSync`, `utils/autoSync.ts`): it doesn't
+  ask when the cached status shows Strava not connected, a sync in progress, or
+  `last_synced_at` within 30 minutes. Each tab also asks at most once per 5 minutes
+  (a ref). This only saves a request; the server decides.
+- **The request:** `POST /strava/sync` with `{ auto: true }`, through `useSyncStrava`.
+  Its `onSuccess` refetch of the status is what starts the completion watcher's
+  polling, exactly as for "Sync now". There's no interval or completion logic of its
+  own, and no toast for a started or skipped sync. Failures show through the
+  existing failure display.
+- **Server rule** (`StravaCredential#auto_sync_skip_reason`,
+  `AUTO_SYNC_AFTER = 30.minutes`), checked and `sync_started_at` stamped under the
+  credential's row lock, so tabs and devices asking together start one sync. It
+  answers `202 { started: true }` and enqueues `StravaSyncJob` with
+  `full_gear: false`, or `200 { started: false, reason }`, never an error status:
+
+  | `reason` | When |
+  | --- | --- |
+  | `not_connected` | No Strava credential. |
+  | `auth_failed` | The last failure was `auth_failed`. Strava needs reconnecting, and a reconnect (the OAuth callback) clears the recorded failure. |
+  | `in_progress` | `sync_in_progress?` (either kind). |
+  | `failed_recently` | `last_sync_failed_at` within `AUTO_SYNC_AFTER`, or `last_sync_retry_at` still ahead, so a failing sync isn't retried on every focus. |
+  | `recent` | `last_synced_at` within `AUTO_SYNC_AFTER`. |
+
+- **Gear:** an automatic sync fetches only gear ids it hasn't cached yet
+  (`full_gear: false`, see "Strava integration"). A bike renamed, retired or added on
+  Strava, and not yet ridden, appears after "Sync now", "Refresh gear list" or the
+  nightly `strava:sync_all`.
 
 ## Webhooks
 

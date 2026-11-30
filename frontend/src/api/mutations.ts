@@ -481,10 +481,16 @@ export function useDeleteServiceSession() {
 // history and reconciles rides gone from Strava) instead of an incremental
 // sync -- see useStravaSyncRunner for the completion-polling that now
 // covers both pages/both modes with one shared mechanism.
+export type AutoSyncResponse =
+  | { started: true }
+  | { started: false; reason: 'recent' | 'in_progress' | 'failed_recently' | 'auth_failed' | 'not_connected' }
+
 export function useSyncStrava() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload?: { full?: boolean }) => apiPost<void>('/strava/sync', payload ?? {}),
+    // auto: true is useAutoSync's request: the server may skip it, answering
+    // { started: false, reason } (200) instead of starting a sync (202).
+    mutationFn: (payload?: { full?: boolean; auto?: boolean }) => apiPost<AutoSyncResponse | void>('/strava/sync', payload ?? {}),
     // Only enqueued -- nothing ride-related has changed yet. Refetching
     // /strava/status (in the gear group) is what lets useSyncCompletionWatcher
     // see sync_in_progress and start polling; IT invalidates the ride data
