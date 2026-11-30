@@ -42,13 +42,14 @@ export const INVALIDATION_GROUPS = {
   intervals: [['category_service_requirements'], ['component_service_requirements'], ['service_types'], ['maintenance_events'], ['service_requirement_history']],
   // Per-category settings, including brands remembered from component saves
   // (Component#remember_brand).
-  categorySettings: [['component_category_settings']],
+  // The service chart's warning band uses the category's threshold.
+  categorySettings: [['component_category_settings'], ['service_requirement_history']],
   serviceTypes: [['service_types']],
   bikeTypes: [['bike_types']],
   // Alert banners/dashboard flags also depend on these two (see
   // Dashboard::Summary -- dismissed / notifications-off are shown as flags).
   alertVisibility: [['maintenance_alerts'], ['dashboard']],
-  notificationSettings: [['notification_settings']],
+  notificationSettings: [['notification_settings'], ['service_requirement_history']],
 } as const satisfies Record<string, readonly QueryKey[]>
 
 export type InvalidationGroup = keyof typeof INVALIDATION_GROUPS

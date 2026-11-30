@@ -16,7 +16,8 @@ attributed to the right chain.
 - **Frontend**: Vite + React + TypeScript SPA in `frontend/`, on `localhost:5173` in dev.
   `react-router-dom`, `@tanstack/react-query`, Mantine (`@mantine/core`, `@mantine/dates`,
   `@mantine/notifications`),
-  `@dnd-kit/*` (column reordering), `@tabler/icons-react`, Vitest.
+  `@dnd-kit/*` (column reordering), `@tabler/icons-react`, `@mantine/charts` (over
+  Recharts; always lazy-loaded, see "Shared building blocks" below), Vitest.
 - The two talk only via CORS (`api/config/initializers/cors.rb`) with a session cookie —
   no server-rendered views, no Hotwire/Turbo/Stimulus/importmap.
 - Hosting not chosen yet (Render or Fly.io likely). See `docs/auth.md` for deploy constraints.
@@ -180,7 +181,10 @@ Frontend:
   `DataList` (`components/datalist/`: header, whole-row `DataListRow`, bands,
   `FieldsPicker`), not a new grid; size its field columns with `fieldMinWidth` so
   headers never overlap. A bike page section's heading is a `PageSection` (collapsible,
-  remembered per device in localStorage, never per account).
+  remembered per device in localStorage, never per account). A chart is a
+  `@mantine/charts` chart in its own module under `components/charts/` or its
+  area, loaded through `lazyChart` (never imported eagerly: Recharts would join the
+  main bundle), with `timeTicks` for a time axis and theme colours only.
 - **Responsive:** prefer CSS (`hiddenFrom`/`visibleFrom`, per-breakpoint props) over JS.
   When JS branching is truly needed, use `useIsMobile()` — never a new media query. Its
   `767.98px` boundary must stay in sync with `index.css`'s iOS-input-zoom rule.
@@ -242,7 +246,8 @@ Frontend:
 
 ## Current phase
 
-Phase 5, Polish. Remaining work: deploy, charts. The app syncs Strava automatically
+Phase 5, Polish. Remaining work: deploy, charts (the component page's service chart
+is in; Activity, the bike page and Trends are next, on `components/charts/`). The app syncs Strava automatically
 when opened or brought to the front, if the last sync is over 30 minutes old
 (`useAutoSync`, "Automatic sync" in `docs/strava.md`). Once deployed and
 subscribed, webhooks push ride creates, edits and deletes, and the automatic sync
@@ -257,15 +262,17 @@ these docs (e.g. see "Strava integration") name the `##` headings listed here.
 - `docs/data-model.md` — **Data model**, **Core logic**. Every model's columns,
   validations, uniqueness rules, and mileage attribution. Read before any migration or
   model change.
-- `docs/service-requirements.md` — **Service intervals and maintenance alerts**, **Batch
-  service logging**. The due-point algorithm, batched position query, alert eligibility
-  and dismissals, the requirement/satisfier UI, `ServiceSession` and `BatchServiceModal`.
+- `docs/service-requirements.md` — **Service intervals and maintenance alerts** (incl.
+  **Service chart**), **Batch service logging**. The due-point algorithm
+  (`Maintenance::DuePoint`, shared by the status and the chart's history endpoint),
+  batched position query, alert eligibility and dismissals, the requirement/satisfier
+  UI, `ServiceSession` and `BatchServiceModal`.
 - `docs/strava.md` — **Strava integration**, **Settings → Strava**, **Automatic sync**, **Webhooks**. OAuth, incremental and full sync,
   reconciliation, gear mapping/ignoring, ride ignore, single and bulk resync, sync
   failure recording, rate limits.
 - `docs/auth.md` — **Authentication**. Sessions/CSRF/CORS, `Auth::ResolveIdentity`,
   Strava as a sign-in method, mail and tokens, deferred Google/Apple, deployment notes.
-- `docs/frontend-ui.md` — **Sortable, configurable tables**, **Shared building blocks**,
+- `docs/frontend-ui.md` — **Sortable, configurable tables**, **Shared building blocks** (incl. charts),
   **Bikes page**, **Components page**, **Component page** (incl. the installation
   modal), **Bike page**, **Maintenance page** (incl. the Log service modal), **Theming**,
   **Layout and navigation**, **Settings pages**, **PWA**. How to adopt the table system, card view,

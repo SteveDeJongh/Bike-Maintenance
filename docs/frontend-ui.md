@@ -169,6 +169,21 @@ the same.
     `.serviceHistory` and `.rides` (`BIKE_SECTION_STORAGE_KEYS`). Not per account: Rides
     may be folded on a phone and not on a desktop. Every read and write is guarded, and
     anything unreadable means open. Without a `storageKey` a section starts open.
+- **Charts** (`components/charts/`): `@mantine/charts` over Recharts, always
+  lazy-loaded so Recharts stays out of the main bundle.
+  - **`lazyChart(() => import('./MyChart'))`** wraps a chart module's default export
+    in `React.lazy` + `Suspense`, with `ChartPlaceholder` holding the chart's `height`
+    meanwhile. The chart module imports `@mantine/charts/styles.css` itself, so the
+    stylesheet ships in the chart's chunk too.
+  - **`timeTicks(from, to, plotWidth)`** (`timeAxis.ts`): calendar-aligned ticks
+    (midnights, month or year starts) at about one per 72px, with a matching label
+    format, for any numeric time x-axis.
+  - Use Mantine's chart (`LineChart`, `BarChart`, ...) and pass what it has no series
+    for as Recharts children (`ReferenceArea`, `ReferenceDot` with a custom `shape`).
+    Colours are theme variables only (`var(--mantine-color-<name>-filled)`,
+    `--mantine-primary-color-filled`), so dark mode needs nothing extra. The first
+    user is the component page's service chart (`docs/service-requirements.md`,
+    "Service chart").
 - **When to use which:**
   - summary numbers go in a `TileRow`;
   - a list whose rows open something goes on `DataList`, and so does a list of rows of
@@ -368,6 +383,14 @@ place for a part's whole life. Everything comes from `GET /components/:id`.
     - a ⋯ menu: Log <service> per satisfier (with the "also clears" confirm),
       Enable/Disable, turn the **category's** notifications off or on, Dismiss until
       next sync (warning/due only), and Delete.
+  - **Selecting a row:** an enabled row's name and rule are a button (`aria-pressed`)
+    that selects it for the chart: a raised background and a primary left edge. The
+    edit button and ⋯ sit outside it. Disabled rows aren't selectable. The selection
+    lives on `ComponentDetail` (so Maintenance history can follow it) and defaults to
+    the worst enabled requirement (`worstRequirement`, the header chip's rule).
+  - **The service chart** (`serviceChart/ServiceChartPanel`, under the last row
+    inside the same Paper, on the hover background): see "Service chart" in
+    `docs/service-requirements.md`. "Hide chart" folds it to a "Show chart" bar.
   - The editor pieces are in `components/serviceIntervals/`.
 - **Maintenance history** and **Installation history:** side by side in a wrapping
   flex (`1 1 520px` / `1 1 440px`), each a `PageSection`.
@@ -389,8 +412,9 @@ place for a part's whole life. Everything comes from `GET /components/:id`.
     for a retired component) opens Install on bike, the natural place to back-fill
     history; the row it creates is scrolled to and briefly highlighted
     (`installationRowId`).
-- **Collapse keys:** `componentPage.collapsed.intervals`, `.maintenance` and
-  `.installations`, remembered per device (`componentSections.ts`).
+- **Collapse keys:** `componentPage.collapsed.intervals`, `.maintenance`,
+  `.installations` and `.chart` (Hide chart), remembered per device
+  (`componentSections.ts`).
 - **`#intervals`** (the installation modal's "No service intervals" link) scrolls to
   Service intervals and unfolds it.
 

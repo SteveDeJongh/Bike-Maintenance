@@ -244,6 +244,92 @@ is in both the `history` and `intervals` invalidation groups, so event counts,
 requirement counts, and auto-tags refresh after any event, session, requirement,
 or satisfier change.
 
+### Service chart
+
+The component page's Service intervals show a chart under the rows: how far the
+selected requirement got through each service cycle, over time.
+
+- **Endpoint:** `GET /component_service_requirements/:id/history`
+  (`Maintenance::RequirementHistory`). Enabled requirements only; a disabled one 404s,
+  like another user's. Raw values: meters, seconds, days and dates.
+  - `requirement`: `id`, `name`, `warning_threshold_percent` (the category's
+    effective value, from `NotificationSetting.effective_for`), its active
+    `dimensions` and `driving_dimension`.
+  - `installations`: every assignment, oldest first, with its bike, `ride_context`
+    and dates. `baseline_at`, `now` (server time) and `retired_on`.
+  - `dimensions`, keyed `distance` / `moving_time` / `days`, each with:
+    - `points: [{at, position, used}]`: the baseline, one per counted ride (numeric
+      dimensions only), a before/after pair at each reset so the drop is vertical,
+      and `now`. Calendar points sit only where the line bends;
+    - `cycles: [{start_at, start_position, allowance, setting_event_id, end_at,
+      peak_used, late}]`, where `setting_event_id` is null for the baseline;
+    - `current: {used, allowance, remaining}`, with `remaining` negative when over.
+  - `events`: every satisfying event, with `service_type_name` and, per dimension,
+    `position`, `reset` and `since_previous` (null for the first). The Maintenance
+    history link is built from these.
+- **Why it can't drift from the status.** The rule lives in one place,
+  `Maintenance::DuePoint`, and `RequirementStatus` uses it too:
+  - the candidates (the synthetic baseline point plus each event with its own
+    resolved allowance);
+  - the max, with ties going to the later candidate;
+  - `walk`, which marks each candidate that raises or ties the running due point as a
+    reset.
+
+  `walk`'s last reset is always `winner`'s, so every dimension's final point equals
+  what the row shows. The request spec asserts that for every fixture.
+  - Counted rides come from `Maintenance::CountedRidesSql`, the assignment window
+    plus `RideContextSql` AND `RideFilterSql`, also used by `BatchedPositionQuery`.
+  - The baseline is `Component#service_baseline_at`.
+  - The driving dimension comes from running `RequirementStatus` over the history's
+    own positions.
+- **The reset rule.** On each dimension, a service starts a new cycle only when it
+  moves the due point. A drip wax right after a hot wax doesn't: it's a hollow marker
+  and the line carries on. Each dimension resets on its own. `used` is the position
+  minus the setting candidate's position. The guide is that candidate's own allowance,
+  so it steps between cycles: a 250 km drip-wax cycle, then a 500 km hot-wax one. The
+  warning band runs from `allowance × (1 − warning_threshold_percent / 100)` up to the
+  guide, where the status turns "Soon".
+- **Queries:** a constant number, however many rides and events there are:
+  - the satisfying events;
+  - the assignments with their bikes;
+  - one ride query with a running `SUM() OVER` window;
+  - the notification settings.
+
+  Each event's position is found in Ruby by binary search over the ride rows (rides at
+  or before the event count, as in `BatchedPositionQuery`). Time off the bike adds
+  nothing, so the line runs flat.
+- **`now` is always the server time**, retired or not, matching `RequirementStatus`.
+  A retired part's distance line is flat after retirement anyway; its calendar line
+  keeps rising, as its status does.
+- **Frontend** (`components/component/serviceChart/`):
+  - `ServiceChartPanel` holds the header ("Chain lube · km since service"), the
+    summary ("4 cycles · avg 200 km · 0 late", or "No service logged yet") and the
+    controls:
+    - Distance / Hours / Days when more than one dimension is active, starting on the
+      driving one;
+    - This installation | Lifetime (Lifetime only for a spare or retired part);
+    - Hide chart.
+  - `ServiceChart` is the lazy-loaded plot, 180px tall (160px on a phone). It's a
+    Mantine `LineChart` drawing the used line (primary) and the stepped, dashed guide
+    (due colour), with Recharts children for the rest:
+    - the warning band per cycle (warning colour);
+    - off-bike stretches (dimmed);
+    - diamond markers on the axis: filled for a reset, hollow otherwise. Hover, tap
+      or focus shows the service, its date, "200 km since the last reset", and
+      "Didn't extend the due point" on a hollow one;
+    - the current point, labelled "196 km · 4 km left" or "12 km over" in its
+      status colour.
+  - Lifetime adds a strip above the plot with a band per installation ("Libre ·
+    indoor" for an indoor-only slot).
+  - The pure maths is in `serviceChartModel.ts`: clipping to This installation (which
+    starts at the value and allowance in force), the stepped guide, cycle stats
+    (Lifetime counts every cycle, This installation only those started during it),
+    markers, labels, and the dimension status (`compute_status`'s rule).
+- **Fetching:** `useServiceRequirementHistory(id, enabled)` runs only while the chart
+  shows (section unfolded, chart not hidden). Its key, `['service_requirement_history',
+  id]`, is in the `serviceStatus`, `intervals`, `categorySettings` and
+  `notificationSettings` invalidation groups.
+
 ## Batch service logging
 
 Maintenance usually happens in a session — wax the chain, top up sealant, clean

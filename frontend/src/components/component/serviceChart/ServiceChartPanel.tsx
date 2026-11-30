@@ -83,7 +83,7 @@ export default function ServiceChartPanel({
   }
 
   return (
-    <Stack gap="xs" px="md" py="sm" style={panelStyle}>
+    <Stack gap="xs" px={isMobile ? 'sm' : 'md'} py="sm" style={panelStyle}>
       {history ? (
         <ChartBody
           history={history}
@@ -91,17 +91,20 @@ export default function ServiceChartPanel({
           dimensionChoice={dimensionChoice}
           height={height}
           controls={
-            <Group gap="xs" wrap="wrap">
+            // On a phone the controls take their own full-width line under
+            // the title, the switches stretched to share it.
+            <Group gap="xs" wrap="wrap" w={isMobile ? '100%' : undefined}>
               {dimensionOptions(history.requirement.dimensions).length > 0 && (
                 <SegmentedControl
                   size="xs"
+                  style={isMobile ? { flex: 1 } : undefined}
                   data={dimensionOptions(history.requirement.dimensions)}
                   value={pickDimension(history, dimensionChoice)}
                   onChange={(value) => setDimensionChoice(value as RequirementDimension)}
                 />
               )}
               {installed && (
-                <SegmentedControl size="xs" data={VIEW_OPTIONS} value={view} onChange={(value) => setViewChoice(value as ChartView)} />
+                <SegmentedControl size="xs" style={isMobile ? { flex: 1 } : undefined} data={VIEW_OPTIONS} value={view} onChange={(value) => setViewChoice(value as ChartView)} />
               )}
               <Button size="compact-xs" variant="subtle" color="gray" onClick={toggleHidden}>
                 Hide chart
