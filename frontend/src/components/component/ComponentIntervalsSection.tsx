@@ -132,7 +132,7 @@ export default function ComponentIntervalsSection({
                 }
               />
             ))}
-            {selected && <ServiceChartPanel component={component} requirement={selected} />}
+            {selected && <ServiceChartPanel key={selected.id} component={component} requirement={selected} />}
           </Paper>
         )}
       </Stack>

@@ -17,13 +17,21 @@ import {
   currentLabel,
   cycleStats,
   cycleSummary,
+  dimensionOptions,
   dimensionStatus,
+  installationBands,
+  offBikeStretches,
   seriesData,
   warningBands,
   yMax,
   type ChartView,
 } from './serviceChartModel'
-import type { ComponentDetail, ComponentServiceRequirementWithStatus, ServiceRequirementHistory } from '../../../types/models'
+import type {
+  ComponentDetail,
+  ComponentServiceRequirementWithStatus,
+  RequirementDimension,
+  ServiceRequirementHistory,
+} from '../../../types/models'
 
 const ServiceChart = lazyChart(() => import('./ServiceChart'))
 
@@ -35,7 +43,9 @@ const VIEW_OPTIONS = [
 // The service chart under Service intervals' rows (docs/service-requirements.md,
 // "Service chart"): how far the selected requirement got through each
 // service cycle. "Hide chart" folds it to a one-line bar, remembered per
-// device. The history is fetched only while the chart shows.
+// device. The history is fetched only while the chart shows. Keyed by
+// requirement (ComponentIntervalsSection), so a new selection starts on its
+// own driving dimension and the default view.
 export default function ServiceChartPanel({
   component,
   requirement,
@@ -52,6 +62,7 @@ export default function ServiceChartPanel({
   const installed = componentState(component) === 'installed'
   const [viewChoice, setViewChoice] = useState<ChartView>('installation')
   const view: ChartView = installed ? viewChoice : 'lifetime'
+  const [dimensionChoice, setDimensionChoice] = useState<RequirementDimension | null>(null)
 
   const panelStyle = {
     borderTop: '1px solid var(--mantine-color-default-border)',
@@ -77,9 +88,18 @@ export default function ServiceChartPanel({
         <ChartBody
           history={history}
           view={view}
+          dimensionChoice={dimensionChoice}
           height={height}
           controls={
             <Group gap="xs" wrap="wrap">
+              {dimensionOptions(history.requirement.dimensions).length > 0 && (
+                <SegmentedControl
+                  size="xs"
+                  data={dimensionOptions(history.requirement.dimensions)}
+                  value={pickDimension(history, dimensionChoice)}
+                  onChange={(value) => setDimensionChoice(value as RequirementDimension)}
+                />
+              )}
               {installed && (
                 <SegmentedControl size="xs" data={VIEW_OPTIONS} value={view} onChange={(value) => setViewChoice(value as ChartView)} />
               )}
@@ -105,18 +125,26 @@ export default function ServiceChartPanel({
   )
 }
 
+// The picked dimension while the requirement still has it, else the
+// driving one.
+function pickDimension(history: ServiceRequirementHistory, choice: RequirementDimension | null): RequirementDimension {
+  return choice && history.dimensions[choice] ? choice : history.requirement.driving_dimension
+}
+
 function ChartBody({
   history,
   view,
+  dimensionChoice,
   height,
   controls,
 }: {
   history: ServiceRequirementHistory
   view: ChartView
+  dimensionChoice: RequirementDimension | null
   height: number
   controls: ReactNode
 }) {
-  const dimension = history.requirement.driving_dimension
+  const dimension = pickDimension(history, dimensionChoice)
   const series = history.dimensions[dimension]
   if (!series) return null
 
@@ -133,7 +161,9 @@ function ChartBody({
             {chartTitle(history.requirement.name, dimension)}
           </Text>
           <Text size="xs" c="dimmed">
-            {cycleSummary(cycleStats(series.cycles, view, window), dimension)}
+            {history.events.length === 0
+              ? 'No service logged yet'
+              : cycleSummary(cycleStats(series.cycles, view, window), dimension)}
           </Text>
         </Box>
         {controls}
@@ -145,6 +175,8 @@ function ChartBody({
         dimension={dimension}
         yMax={yMax(data)}
         bands={warningBands(series, window, pct)}
+        offBike={offBikeStretches(history, window)}
+        strip={view === 'lifetime' ? installationBands(history, window) : undefined}
         markers={chartMarkers(history, dimension, window)}
         current={{
           x: last?.x ?? window.to,

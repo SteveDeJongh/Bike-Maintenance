@@ -233,3 +233,52 @@ export function yMax(data: ChartDatum[]): number {
   const top = Math.max(0, ...data.map((datum) => Math.max(datum.used, datum.allowance)))
   return top > 0 ? top * 1.12 : 1
 }
+
+const DIMENSION_LABELS: Record<RequirementDimension, string> = {
+  distance: 'Distance',
+  moving_time: 'Hours',
+  days: 'Days',
+}
+
+// The dimension switch's options, in the requirement's own order; empty
+// (no switch) with a single active dimension.
+export function dimensionOptions(dimensions: RequirementDimension[]) {
+  if (dimensions.length < 2) return []
+  return dimensions.map((dimension) => ({ value: dimension, label: DIMENSION_LABELS[dimension] }))
+}
+
+// The Lifetime strip above the plot: one band per installation inside the
+// window, labelled with the bike ("Libre · indoor" for an indoor-only
+// slot).
+export function installationBands(history: ServiceRequirementHistory, window: ChartWindow) {
+  return history.installations
+    .map((installation) => ({
+      id: installation.id,
+      x1: Math.max(Date.parse(installation.started_at), window.from),
+      x2: Math.min(installation.ended_at ? Date.parse(installation.ended_at) : window.to, window.to),
+      label: installation.ride_context === 'indoor_only' ? `${installation.bike.name} · indoor` : installation.bike.name,
+    }))
+    .filter((band) => band.x2 > band.x1)
+}
+
+// Stretches inside the window with the part on no bike -- between
+// installations, and after the last one ended. Overlapping installations
+// (an indoor cassette on two bikes) are merged first.
+export function offBikeStretches(history: ServiceRequirementHistory, window: ChartWindow) {
+  const spans = history.installations
+    .map((installation) => ({
+      start: Date.parse(installation.started_at),
+      end: installation.ended_at ? Date.parse(installation.ended_at) : Infinity,
+    }))
+    .sort((a, b) => a.start - b.start)
+  const stretches: { x1: number; x2: number }[] = []
+  let coveredUntil: number | null = null
+  for (const span of spans) {
+    if (coveredUntil != null && span.start > coveredUntil) stretches.push({ x1: coveredUntil, x2: span.start })
+    coveredUntil = coveredUntil == null ? span.end : Math.max(coveredUntil, span.end)
+  }
+  if (coveredUntil != null && coveredUntil < window.to) stretches.push({ x1: coveredUntil, x2: window.to })
+  return stretches
+    .map((stretch) => ({ x1: Math.max(stretch.x1, window.from), x2: Math.min(stretch.x2, window.to) }))
+    .filter((stretch) => stretch.x2 > stretch.x1)
+}

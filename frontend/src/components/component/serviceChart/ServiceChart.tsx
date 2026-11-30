@@ -26,6 +26,8 @@ import type { RequirementDimension } from '../../../types/models'
 // with a custom shape). Colours are theme variables only.
 
 export const Y_AXIS_WIDTH = 44
+const MARGIN = { top: 8, right: 12, bottom: 0, left: 0 }
+const STRIP_HEIGHT = 18
 const MARKER_SIZE = 6
 
 export interface ServiceChartProps {
@@ -36,6 +38,8 @@ export interface ServiceChartProps {
   yMax: number
   bands: { x1: number; x2: number; y1: number; y2: number }[]
   offBike?: { x1: number; x2: number }[]
+  // Lifetime only: one band per installation, in a strip above the plot.
+  strip?: { id: number; x1: number; x2: number; label: string }[]
   markers: ChartMarker[]
   current: { x: number; y: number; label: string; color: string }
 }
@@ -45,16 +49,56 @@ type ActiveMarker = { marker: ChartMarker; cx: number; cy: number }
 const PRIMARY = 'var(--mantine-primary-color-filled)'
 const color = (name: string, shade: 'filled' | 'text' = 'filled') => `var(--mantine-color-${name}-${shade})`
 
-export default function ServiceChart({ height, data, window, dimension, yMax, bands, offBike = [], markers, current }: ServiceChartProps) {
+export default function ServiceChart({
+  height,
+  data,
+  window,
+  dimension,
+  yMax,
+  bands,
+  offBike = [],
+  strip = [],
+  markers,
+  current,
+}: ServiceChartProps) {
   const { ref, width } = useElementSize()
   const [active, setActive] = useState<ActiveMarker | null>(null)
-  const { ticks, format } = timeTicks(window.from, window.to, Math.max(width - Y_AXIS_WIDTH, 120))
+  const plotWidth = Math.max(width - Y_AXIS_WIDTH - MARGIN.left - MARGIN.right, 120)
+  const { ticks, format } = timeTicks(window.from, window.to, plotWidth)
+  // The strip's bands use the plot's own x-scale.
+  const toPx = (x: number) => Y_AXIS_WIDTH + MARGIN.left + ((x - window.from) / Math.max(window.to - window.from, 1)) * plotWidth
 
   const show = (marker: ChartMarker, cx: number, cy: number) => setActive({ marker, cx, cy })
   const hide = (marker: ChartMarker) => setActive((shown) => (shown?.marker.eventId === marker.eventId ? null : shown))
 
   return (
     <Box ref={ref} pos="relative" onMouseLeave={() => setActive(null)}>
+      {strip.length > 0 && (
+        <Box pos="relative" h={STRIP_HEIGHT} mb={2} aria-label="Installations">
+          {strip.map((band) => (
+            <Box
+              key={band.id}
+              title={band.label}
+              style={{
+                position: 'absolute',
+                left: toPx(band.x1),
+                width: Math.max(toPx(band.x2) - toPx(band.x1) - 2, 2),
+                top: 0,
+                bottom: 0,
+                borderRadius: 'var(--mantine-radius-xs)',
+                background: 'var(--mantine-color-default)',
+                border: '1px solid var(--mantine-color-default-border)',
+                overflow: 'hidden',
+                paddingInline: 4,
+              }}
+            >
+              <Text size="10px" lh={`${STRIP_HEIGHT - 2}px`} c="dimmed" truncate>
+                {band.label}
+              </Text>
+            </Box>
+          ))}
+        </Box>
+      )}
       <LineChart
         h={height}
         data={data}
@@ -69,6 +113,7 @@ export default function ServiceChart({ height, data, window, dimension, yMax, ba
           { name: 'used', label: 'Used', color: PRIMARY },
         ]}
         lineProps={{ isAnimationActive: false }}
+        lineChartProps={{ margin: MARGIN }}
         xAxisProps={{
           type: 'number',
           scale: 'time',
@@ -154,7 +199,13 @@ export default function ServiceChart({ height, data, window, dimension, yMax, ba
           )}
         />
       </LineChart>
-      {active && <MarkerTooltip active={active} dimension={dimension} width={width} />}
+      {active && (
+        <MarkerTooltip
+          active={{ ...active, cy: active.cy + (strip.length > 0 ? STRIP_HEIGHT + 2 : 0) }}
+          dimension={dimension}
+          width={width}
+        />
+      )}
     </Box>
   )
 }

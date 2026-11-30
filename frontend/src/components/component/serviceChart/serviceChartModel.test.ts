@@ -7,8 +7,11 @@ import {
   currentLabel,
   cycleStats,
   cycleSummary,
+  dimensionOptions,
   dimensionStatus,
+  installationBands,
   markerTooltip,
+  offBikeStretches,
   seriesData,
   warningBands,
 } from './serviceChartModel'
@@ -160,5 +163,48 @@ describe('labels', () => {
     expect(dimensionStatus({ used: 189_000, allowance: 200_000, remaining: 11_000 }, 5)).toBe('ok')
     expect(dimensionStatus({ used: 191_000, allowance: 200_000, remaining: 9_000 }, 5)).toBe('warning')
     expect(dimensionStatus({ used: 200_000, allowance: 200_000, remaining: 0 }, 5)).toBe('due')
+  })
+})
+
+describe('Lifetime: installations and off-bike stretches', () => {
+  const gapped: ServiceRequirementHistory = {
+    ...history,
+    installations: [
+      { id: 1, bike: { id: 1, name: 'Soloist' }, ride_context: 'both', started_at: iso(1), ended_at: iso(5) },
+      { id: 2, bike: { id: 2, name: 'Trainer' }, ride_context: 'indoor_only', started_at: iso(8), ended_at: iso(11) },
+    ],
+  }
+  const window = { from: ms(1), to: ms(14) }
+
+  it('labels a band per installation, marking indoor-only slots', () => {
+    expect(installationBands(gapped, window).map((b) => [b.label, b.x1, b.x2])).toEqual([
+      ['Soloist', ms(1), ms(5)],
+      ['Trainer · indoor', ms(8), ms(11)],
+    ])
+  })
+
+  it('dims the gap between installations and the time since the last ended', () => {
+    expect(offBikeStretches(gapped, window)).toEqual([
+      { x1: ms(5), x2: ms(8) },
+      { x1: ms(11), x2: ms(14) },
+    ])
+  })
+
+  it('merges overlapping installations, and has no stretch while installed', () => {
+    const overlapping = {
+      ...history,
+      installations: [
+        { id: 1, bike: { id: 1, name: 'A' }, ride_context: 'indoor_only' as const, started_at: iso(1), ended_at: null },
+        { id: 2, bike: { id: 2, name: 'B' }, ride_context: 'indoor_only' as const, started_at: iso(3), ended_at: iso(6) },
+      ],
+    }
+    expect(offBikeStretches(overlapping, window)).toEqual([])
+  })
+})
+
+describe('dimensionOptions', () => {
+  it('offers a switch only with more than one dimension', () => {
+    expect(dimensionOptions(['distance'])).toEqual([])
+    expect(dimensionOptions(['moving_time', 'days']).map((o) => o.label)).toEqual(['Hours', 'Days'])
   })
 })
