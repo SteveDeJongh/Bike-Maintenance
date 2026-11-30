@@ -13,7 +13,13 @@
   token expiry) and persists Strava's rotated refresh_token — if Strava rejects the
   refresh (a revoked/invalid refresh_token) with a 400/401, this raises
   `Strava::Client::AuthenticationError` rather than the generic `Error` (see
-  `StravaSyncJob`'s failure recording below). `client_id`/`client_secret`
+  `StravaSyncJob`'s failure recording below). A token near expiry is refreshed
+  under the credential's row lock (`with_lock`, then the expiry re-checked on the
+  reloaded row), because a rotated refresh token is invalid at once. Without the
+  lock, two callers refreshing together (a webhook create and update seconds
+  apart, an automatic sync beside one), or one holding a stale record, would spend
+  the same token twice, and the loser's 401 would read as "reconnect Strava". A
+  fresh token takes no lock. `client_id`/`client_secret`
   live in `config/credentials.yml.enc` under a `strava:` key (`bin/rails
   credentials:edit`) — required before `GET /auth/strava` will work. `redirect_uri` is
   built from the current request's host (the `strava_callback_url` route helper), not

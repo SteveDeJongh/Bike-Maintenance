@@ -16,17 +16,34 @@ class StravaCredential < ApplicationRecord
   validates :athlete_id, uniqueness: true
 
   # Returns a valid access token, refreshing via the Strava API first if the
-  # current one is at or near expiry. Strava rotates the refresh_token on
-  # every refresh, so the new one is persisted and the old one discarded.
+  # current one is at or near expiry. Strava can rotate the refresh_token on
+  # a refresh, invalidating the old one at once, so the new one is persisted
+  # and the old one discarded.
+  #
+  # The fast path (token not near expiry) takes no lock and runs no query.
+  # Otherwise the refresh runs under this row's lock: with_lock reloads the
+  # record (SELECT ... FOR UPDATE), and the expiry is checked again on those
+  # values. Two callers that find the token expired together (a webhook's
+  # create and update seconds apart, or an automatic sync starting beside
+  # one), or a caller holding a record loaded before another process
+  # refreshed, then don't both spend the same refresh token -- the second
+  # would get a 401 and read as "reconnect Strava". The Strava call happens
+  # inside that short transaction: one HTTP round trip, bounded by
+  # Strava::Client's Faraday timeouts. A genuinely revoked refresh token
+  # still raises Strava::Client::AuthenticationError.
   def ensure_fresh_access_token!
-    return access_token if expires_at > Time.current + REFRESH_BUFFER
+    return access_token unless near_expiry?
 
-    response = Strava::Client.new.refresh_access_token(refresh_token)
-    update!(
-      access_token: response.fetch("access_token"),
-      refresh_token: response.fetch("refresh_token"),
-      expires_at: Time.at(response.fetch("expires_at")),
-    )
+    with_lock do
+      if near_expiry?
+        response = Strava::Client.new.refresh_access_token(refresh_token)
+        update!(
+          access_token: response.fetch("access_token"),
+          refresh_token: response.fetch("refresh_token"),
+          expires_at: Time.at(response.fetch("expires_at")),
+        )
+      end
+    end
     access_token
   end
 
@@ -55,6 +72,10 @@ class StravaCredential < ApplicationRecord
   # overlapping incremental runs are harmless.
   def sync_in_progress?
     [sync_started_at, full_sync_started_at].any? { |started_at| started_at.present? && started_at > RUNNING_TIMEOUT.ago }
+  end
+
+  private def near_expiry?
+    expires_at <= Time.current + REFRESH_BUFFER
   end
 
   # Roughly how many Strava API calls a full refresh would cost right now:

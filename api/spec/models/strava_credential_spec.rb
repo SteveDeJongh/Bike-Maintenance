@@ -37,8 +37,10 @@ RSpec.describe StravaCredential, type: :model do
   end
 
   describe "#ensure_fresh_access_token!" do
-    it "returns the current access_token when it is not near expiry" do
+    it "returns the current access_token when it is not near expiry, with no Strava call or lock" do
       credential = create(:strava_credential, access_token: "still-good", expires_at: 1.hour.from_now)
+      expect(Strava::Client).not_to receive(:new)
+      expect(credential).not_to receive(:with_lock)
 
       expect(credential.ensure_fresh_access_token!).to eq("still-good")
     end
@@ -57,10 +59,35 @@ RSpec.describe StravaCredential, type: :model do
 
       result = credential.ensure_fresh_access_token!
 
+      expect(client).to have_received(:refresh_access_token).once
       expect(result).to eq("fresh")
       expect(credential.reload.access_token).to eq("fresh")
       expect(credential.refresh_token).to eq("new-refresh")
       expect(credential.expires_at).to be_within(1.second).of(Time.at(new_expiry.to_i))
+    end
+
+    it "uses tokens another process already refreshed instead of spending the old refresh token" do
+      credential = create(:strava_credential, access_token: "stale", refresh_token: "old-refresh",
+        expires_at: 1.minute.from_now)
+      # Another process loads the same row and refreshes first.
+      StravaCredential.find(credential.id).update!(access_token: "refreshed-elsewhere",
+        refresh_token: "rotated-refresh", expires_at: 6.hours.from_now)
+      expect(Strava::Client).not_to receive(:new)
+
+      expect(credential.ensure_fresh_access_token!).to eq("refreshed-elsewhere")
+      expect(credential.refresh_token).to eq("rotated-refresh")
+    end
+
+    it "still raises AuthenticationError when the refresh token was revoked" do
+      credential = create(:strava_credential, access_token: "stale", refresh_token: "revoked",
+        expires_at: 1.minute.from_now)
+      client = instance_double(Strava::Client)
+      allow(Strava::Client).to receive(:new).and_return(client)
+      allow(client).to receive(:refresh_access_token).with("revoked")
+        .and_raise(Strava::Client::AuthenticationError, "Strava token request failed: 401")
+
+      expect { credential.ensure_fresh_access_token! }.to raise_error(Strava::Client::AuthenticationError)
+      expect(credential.reload.access_token).to eq("stale")
     end
   end
 
