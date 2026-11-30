@@ -11,7 +11,7 @@ import MaintenanceHistorySection from '../components/component/MaintenanceHistor
 import MaintenanceAlertBanners from '../components/MaintenanceAlertBanners'
 import InstallOnBikeModal from '../components/installOnBike/InstallOnBikeModal'
 import { componentState } from '../utils/componentState'
-import { installationRowId } from '../components/component/componentPageModel'
+import { installationRowId, worstRequirement } from '../components/component/componentPageModel'
 import PageLoader from '../components/PageLoader'
 
 // The component page (docs/frontend-ui.md, "Component page"): the one place
@@ -42,6 +42,16 @@ export default function ComponentDetail() {
     const timer = window.setTimeout(() => setHighlightedId(null), 2500)
     return () => window.clearTimeout(timer)
   }, [highlightedId, highlightedPresent])
+
+  // The requirement Service intervals' chart shows (and, in part 2, what
+  // Maintenance history follows): the one picked, while it's still an
+  // enabled requirement here, else the worst enabled one.
+  const [pickedRequirementId, setPickedRequirementId] = useState<number | null>(null)
+  const requirements = component?.service_requirements ?? []
+  const selectedRequirementId =
+    requirements.find((requirement) => requirement.enabled && requirement.id === pickedRequirementId)?.id ??
+    worstRequirement(requirements)?.id ??
+    null
 
   if (!Number.isFinite(componentId) || (error instanceof ApiError && error.status === 404)) {
     return (
@@ -76,7 +86,12 @@ export default function ComponentDetail() {
       <MaintenanceAlertBanners scope={{ componentId }} />
       <ComponentStatTiles component={component} />
       <Box id="intervals" style={{ scrollMarginTop: 'calc(var(--app-shell-header-height, 0px) + var(--mantine-spacing-md))' }}>
-        <ComponentIntervalsSection component={component} openOnMount={toIntervals} />
+        <ComponentIntervalsSection
+          component={component}
+          openOnMount={toIntervals}
+          selectedRequirementId={selectedRequirementId}
+          onSelectRequirement={setPickedRequirementId}
+        />
       </Box>
       <Group align="flex-start" gap="lg" wrap="wrap">
         <Box style={{ flex: '1 1 520px', minWidth: 0 }}>

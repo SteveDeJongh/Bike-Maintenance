@@ -18,7 +18,9 @@ export const INVALIDATION_GROUPS = {
   // Anything that shows a component's computed interval status, distance, or
   // mounted state -- i.e. everything Maintenance::IntervalStatus feeds.
   // Changes whenever rides, events, assignments, or intervals change.
-  serviceStatus: [['components'], ['bikes'], ['serviceable_components'], ['maintenance_alerts'], ['dashboard'], ['ride_detail']],
+  // The component page's service chart (['service_requirement_history', id])
+  // is computed from the same inputs.
+  serviceStatus: [['components'], ['bikes'], ['serviceable_components'], ['maintenance_alerts'], ['dashboard'], ['ride_detail'], ['service_requirement_history']],
   // Logged history: the activity feed, the Maintenance page's log, and
   // service session detail views -- plus service types, whose event_count
   // (Settings -> Service types) changes with every logged event.
@@ -36,7 +38,8 @@ export const INVALIDATION_GROUPS = {
   // with the requirement's category, and changes requirement_count -- and
   // the Maintenance page's log, whose "↺ <requirement>" chips name the
   // requirements each service resets.
-  intervals: [['category_service_requirements'], ['component_service_requirements'], ['service_types'], ['maintenance_events']],
+  // Requirement and satisfier edits change the service chart's allowances.
+  intervals: [['category_service_requirements'], ['component_service_requirements'], ['service_types'], ['maintenance_events'], ['service_requirement_history']],
   // Per-category settings, including brands remembered from component saves
   // (Component#remember_brand).
   categorySettings: [['component_category_settings']],

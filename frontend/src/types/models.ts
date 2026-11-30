@@ -377,6 +377,66 @@ export type RideFilter = 'all' | 'outdoor' | 'indoor'
 export type CalendarUnit = 'day' | 'month' | 'year'
 export type RequirementDimension = 'distance' | 'moving_time' | 'days'
 
+// GET /component_service_requirements/:id/history -- one requirement's
+// service cycles over the component's life, for the component page's
+// service chart (docs/service-requirements.md, "Service chart"). Raw
+// values: meters, seconds or days; positions on the days dimension are
+// dates.
+export interface RequirementHistoryPoint {
+  at: string
+  position: number
+  used: number
+}
+
+export interface RequirementHistoryCycle {
+  start_at: string
+  start_position: number | string
+  allowance: number
+  // null: the synthetic baseline (no service logged yet).
+  setting_event_id: number | null
+  end_at: string | null
+  peak_used: number
+  late: boolean
+}
+
+export interface RequirementHistorySeries {
+  points: RequirementHistoryPoint[]
+  cycles: RequirementHistoryCycle[]
+  // Equal to the row's status: remaining < 0 means over.
+  current: { used: number; allowance: number; remaining: number }
+}
+
+export interface RequirementHistoryEvent {
+  event_id: number
+  performed_at: string
+  service_type_id: number
+  service_type_name: string
+  // Per active dimension: reset = it moved the due point (a filled marker).
+  dimensions: Partial<Record<RequirementDimension, { position: number | string; reset: boolean; since_previous: number | null }>>
+}
+
+export interface ServiceRequirementHistory {
+  requirement: {
+    id: number
+    name: string
+    warning_threshold_percent: number
+    dimensions: RequirementDimension[]
+    driving_dimension: RequirementDimension
+  }
+  installations: {
+    id: number
+    bike: { id: number; name: string }
+    ride_context: 'both' | 'outdoor_only' | 'indoor_only'
+    started_at: string
+    ended_at: string | null
+  }[]
+  baseline_at: string
+  now: string
+  retired_on: string | null
+  dimensions: Partial<Record<RequirementDimension, RequirementHistorySeries>>
+  events: RequirementHistoryEvent[]
+}
+
 // A requirement's own thresholds, raw -- the DB's actual nullable
 // override/value columns (never "effective"). allowance_* fields are the
 // satisfier's own override on top of whichever requirement owns it; nil on

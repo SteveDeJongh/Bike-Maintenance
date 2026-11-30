@@ -1,5 +1,5 @@
-import { useState, type CSSProperties } from 'react'
-import { ActionIcon, Badge, Box, Button, Group, Menu, Paper, Stack, Text } from '@mantine/core'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { ActionIcon, Badge, Box, Button, Group, Menu, Paper, Stack, Text, UnstyledButton } from '@mantine/core'
 import { IconDots, IconPencil } from '@tabler/icons-react'
 import {
   useAllComponentServiceRequirements,
@@ -34,6 +34,7 @@ import {
   requirementRuleText,
 } from './componentPageModel'
 import { COMPONENT_SECTION_STORAGE_KEYS } from './componentSections'
+import ServiceChartPanel from './serviceChart/ServiceChartPanel'
 import type { CategoryServiceRequirement, ComponentDetail, ComponentServiceRequirementWithStatus, ServiceStatus } from '../../types/models'
 
 const STATUS_LABELS: Record<ServiceStatus, string> = { due: 'Due', warning: 'Soon', ok: 'OK' }
@@ -49,12 +50,18 @@ const ROW_TEMPLATE = 'minmax(200px, 1.6fr) minmax(150px, 1fr) minmax(90px, auto)
 // category's defaults or a custom interval.
 // `openOnMount`: the page was opened at #intervals (the installation
 // modal's "No service intervals" link), so a folded section unfolds.
+// Clicking an enabled row's name selects it for the service chart under
+// the rows; the selection lives on the page (ComponentDetail).
 export default function ComponentIntervalsSection({
   component,
   openOnMount = false,
+  selectedRequirementId,
+  onSelectRequirement,
 }: {
   component: ComponentDetail
   openOnMount?: boolean
+  selectedRequirementId: number | null
+  onSelectRequirement: (id: number) => void
 }) {
   const { data: categoryTemplates } = useCategoryServiceRequirements()
   const { data: allComponentRequirements } = useAllComponentServiceRequirements()
@@ -64,6 +71,7 @@ export default function ComponentIntervalsSection({
 
   const availableTemplates = availableTemplatesFor(component, categoryTemplates, allComponentRequirements)
   const requirements = orderRequirements(component.service_requirements)
+  const selected = requirements.find((requirement) => requirement.id === selectedRequirementId)
 
   const addButtons = (
     <Group gap="xs" wrap="wrap">
@@ -117,11 +125,14 @@ export default function ComponentIntervalsSection({
                 component={component}
                 template={categoryTemplates?.find((t) => t.id === requirement.category_service_requirement_id)}
                 first={index === 0}
+                selected={requirement.id === selectedRequirementId}
+                onSelect={requirement.enabled ? () => onSelectRequirement(requirement.id) : undefined}
                 onLog={(serviceTypeId) =>
                   confirmLogService(component, requirement.id, serviceTypeId, () => setLogTarget(serviceTypeId))
                 }
               />
             ))}
+            {selected && <ServiceChartPanel component={component} requirement={selected} />}
           </Paper>
         )}
       </Stack>
@@ -156,12 +167,17 @@ function IntervalRow({
   component,
   template,
   first,
+  selected,
+  onSelect,
   onLog,
 }: {
   requirement: ComponentServiceRequirementWithStatus
   component: ComponentDetail
   template: CategoryServiceRequirement | undefined
   first: boolean
+  selected: boolean
+  // Absent for a disabled row, which can't be charted.
+  onSelect?: () => void
   onLog: (serviceTypeId: number) => void
 }) {
   const updateRequirement = useUpdateComponentServiceRequirement(requirement.id)
@@ -203,9 +219,11 @@ function IntervalRow({
         '--interval-template': ROW_TEMPLATE,
         borderTop: first ? undefined : '1px solid var(--mantine-color-default-border)',
         opacity: muted ? 0.6 : undefined,
+        background: selected ? 'var(--mantine-color-default-hover)' : undefined,
+        boxShadow: selected ? 'inset 3px 0 0 var(--mantine-primary-color-filled)' : undefined,
       } as CSSProperties}
     >
-      <Stack gap={2} style={{ minWidth: 0 }}>
+      <SelectTarget onSelect={onSelect} selected={selected} name={requirement.requirement_name}>
         <Group gap={6} wrap="wrap">
           <Text size="sm" fw={600}>
             {requirement.requirement_name}
@@ -228,7 +246,7 @@ function IntervalRow({
         <Text size="xs" c="dimmed">
           {requirementRuleText(requirement)}
         </Text>
-      </Stack>
+      </SelectTarget>
 
       <Stack gap={4} style={{ minWidth: 0 }}>
         <WearBar fraction={requirementFraction(requirement)} status={requirement.status} />
@@ -301,5 +319,38 @@ function IntervalRow({
         />
       )}
     </Box>
+  )
+}
+
+// A row's name and rule cell: a real button that selects the row for the
+// chart (aria-pressed), or a plain stack on a disabled row. The row's own
+// buttons sit outside it, so they never change the selection.
+function SelectTarget({
+  onSelect,
+  selected,
+  name,
+  children,
+}: {
+  onSelect?: () => void
+  selected: boolean
+  name: string
+  children: ReactNode
+}) {
+  if (!onSelect) {
+    return (
+      <Stack gap={2} style={{ minWidth: 0 }}>
+        {children}
+      </Stack>
+    )
+  }
+  return (
+    <UnstyledButton
+      onClick={onSelect}
+      aria-pressed={selected}
+      title={`Show ${name} on the chart`}
+      style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'left' }}
+    >
+      {children}
+    </UnstyledButton>
   )
 }

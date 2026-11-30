@@ -28,6 +28,7 @@ import type {
   StravaStatus,
   TableViewPreferenceData,
   User,
+  ServiceRequirementHistory,
 } from '../types/models'
 
 // retry: false -- a 401 here means "not signed in," not a transient
@@ -96,6 +97,17 @@ export function useComponent(id: number) {
     queryKey: ['components', id],
     queryFn: () => apiGet<ComponentDetail>(`/components/${id}`),
     enabled: Number.isFinite(id),
+  })
+}
+
+// One requirement's service history, for the component page's chart.
+// `enabled`: only while the chart panel is showing (not hidden, section
+// unfolded).
+export function useServiceRequirementHistory(id: number | null, enabled = true) {
+  return useQuery({
+    queryKey: ['service_requirement_history', id],
+    queryFn: () => apiGet<ServiceRequirementHistory>(`/component_service_requirements/${id}/history`),
+    enabled: enabled && id != null,
   })
 }
 

@@ -15,6 +15,14 @@ import type {
 // The header chip: the worst enabled requirement's status (severity, then
 // how far along), or null with no enabled interval.
 export function worstRequirementStatus(requirements: readonly ComponentServiceRequirementWithStatus[]): ServiceStatus | null {
+  return worstRequirement(requirements)?.status ?? null
+}
+
+// The worst enabled requirement (severity, then how far along), or null --
+// the header chip's, and the service chart's default selection.
+export function worstRequirement(
+  requirements: readonly ComponentServiceRequirementWithStatus[],
+): ComponentServiceRequirementWithStatus | null {
   let worst: ComponentServiceRequirementWithStatus | null = null
   for (const requirement of requirements) {
     if (!requirement.enabled) continue
@@ -26,7 +34,7 @@ export function worstRequirementStatus(requirements: readonly ComponentServiceRe
       worst = requirement
     }
   }
-  return worst?.status ?? null
+  return worst
 }
 
 // How far along the driving dimension is: used / (used + remaining), 0..1
