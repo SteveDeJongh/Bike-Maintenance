@@ -31,6 +31,7 @@ Rails.application.routes.draw do
   end
   resources :component_service_requirements, except: %i[ new edit ] do
     collection { post :apply_defaults }
+    member { get :history }
     resources :satisfiers, only: %i[ create ], controller: "service_requirement_satisfiers"
     patch "satisfiers/reorder", to: "service_requirement_satisfiers#reorder"
   end

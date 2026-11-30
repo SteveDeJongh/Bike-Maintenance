@@ -84,6 +84,18 @@ class ComponentServiceRequirementsController < ApplicationController
     head :no_content
   end
 
+  # GET /component_service_requirements/1/history
+  # Every service cycle over the component's life, for the component page's
+  # service chart (Maintenance::RequirementHistory). Enabled requirements
+  # only: a disabled one 404s, the same as another user's.
+  def history
+    requirement = ComponentServiceRequirement.joins(:component)
+      .where(enabled: true, components: { user_id: current_user.id })
+      .includes(:component, category_service_requirement: { satisfiers: :service_type }, satisfiers: :service_type)
+      .find(params[:id])
+    render json: Maintenance::RequirementHistory.call(requirement)
+  end
+
   # POST /component_service_requirements/apply_defaults
   # "+ Add from category defaults" -- create a linked requirement for each
   # given template not already represented (linked) on this component.

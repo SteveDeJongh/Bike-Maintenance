@@ -62,7 +62,7 @@ module Maintenance
         component = requirement.component
         satisfier_ids = effective[:satisfiers].map { |s| s[:service_type_id] }
         events = satisfier_ids.flat_map { |sid| events_by_component_and_type[[component.id, sid]] || [] }.sort_by(&:performed_at)
-        baseline_at = component.component_assignments.minimum(:started_at) || component.acquired_on
+        baseline_at = component.service_baseline_at
 
         bundle_data[requirement.id] = { baseline_at: baseline_at, events: events }
 
@@ -143,12 +143,8 @@ module Maintenance
           COALESCE(SUM(sa.moving_time), 0) AS moving_time
         FROM checkpoints cp
         LEFT JOIN component_assignments ca ON ca.component_id = cp.component_id AND ca.started_at <= cp.checkpoint_at
-        LEFT JOIN strava_activities sa ON sa.bike_id = ca.bike_id
-          AND sa.moved_at >= ca.started_at
+        LEFT JOIN strava_activities sa ON #{CountedRidesSql.condition(assignment_alias: "ca", activity_alias: "sa", requirement_alias: "cp")}
           AND sa.moved_at <= cp.checkpoint_at
-          AND (ca.ended_at IS NULL OR sa.moved_at < ca.ended_at)
-          AND #{RideContextSql.predicate(assignment_alias: "ca", activity_alias: "sa")}
-          AND #{RideFilterSql.predicate(requirement_alias: "cp", activity_alias: "sa")}
         GROUP BY cp.component_service_requirement_id, cp.label
       SQL
 

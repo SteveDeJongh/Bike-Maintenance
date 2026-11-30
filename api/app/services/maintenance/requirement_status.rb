@@ -194,23 +194,15 @@ module Maintenance
     attr_reader :requirement, :bundle
 
     def numeric_dimension(dimension, effective, allowances_by_type)
-      threshold = dimension == :distance ? effective[:distance_meters] : effective[:moving_time_seconds]
-      return nil unless threshold.present?
-
-      allowance_key = dimension == :distance ? :allowance_distance_meters : :allowance_moving_time_seconds
       position_key = dimension == :distance ? :distance : :moving_time
+      candidates = DuePoint.numeric_candidates(
+        dimension, effective: effective, events: bundle.events, allowances_by_type: allowances_by_type,
+        # Excluded by the batched query's bounding -- provably dominated.
+        position_for: ->(event) { bundle.positions.dig(event.id, position_key) },
+      )
+      return nil if candidates.nil?
 
-      candidates = [ { position: 0, due: threshold, event: nil } ]
-      bundle.events.each do |event|
-        position_entry = bundle.positions[event.id]
-        next unless position_entry # excluded by the batched query's bounding -- provably dominated
-
-        allowance = allowances_by_type.fetch(event.service_type_id)[allowance_key]
-        position = position_entry[position_key]
-        candidates << { position: position, due: position + allowance, event: event }
-      end
-
-      winner = candidates.reduce { |best, candidate| candidate[:due] >= best[:due] ? candidate : best }
+      winner = DuePoint.winner(candidates)
       now_position = bundle.positions.dig(:now, position_key) || 0
 
       due_point = winner[:due]
@@ -227,27 +219,16 @@ module Maintenance
     end
 
     def calendar_dimension(effective, allowances_by_type)
-      amount = effective[:calendar_amount]
-      unit = effective[:calendar_unit]
-      return nil unless amount.present? && unit.present?
+      candidates = DuePoint.calendar_candidates(
+        effective: effective, baseline_date: bundle.baseline_at.to_date, events: bundle.events,
+        allowances_by_type: allowances_by_type,
+      )
+      return nil if candidates.nil?
 
-      baseline_date = bundle.baseline_at.to_date
-      candidates = [ { date: baseline_date, due: baseline_date.advance(unit.pluralize.to_sym => amount), event: nil } ]
-
-      bundle.events.each do |event|
-        allowances = allowances_by_type.fetch(event.service_type_id)
-        a_amount = allowances[:allowance_calendar_amount]
-        a_unit = allowances[:allowance_calendar_unit]
-        next unless a_amount.present? && a_unit.present?
-
-        date = event.performed_at.to_date
-        candidates << { date: date, due: date.advance(a_unit.pluralize.to_sym => a_amount), event: event }
-      end
-
-      winner = candidates.reduce { |best, candidate| candidate[:due] >= best[:due] ? candidate : best }
+      winner = DuePoint.winner(candidates)
 
       today = Date.current
-      setting_date = winner[:date]
+      setting_date = winner[:position]
       due_date = winner[:due]
       days_total = (due_date - setting_date).to_i
 

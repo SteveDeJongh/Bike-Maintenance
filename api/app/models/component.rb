@@ -117,6 +117,13 @@ class Component < ApplicationRecord
   # windowing itself lives on ComponentAssignment (#activities_from) so
   # both the lifetime and per-installation-period views share one
   # implementation.
+  # Where service counting starts: the first installation, else acquired_on.
+  # The due-point rule's synthetic baseline point is dated here
+  # (Maintenance::DuePoint, docs/service-requirements.md).
+  def service_baseline_at
+    component_assignments.minimum(:started_at) || acquired_on
+  end
+
   def total_distance
     component_assignments.sum(&:distance_meters)
   end
