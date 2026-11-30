@@ -8,6 +8,7 @@ import { useIsMobile } from '../../../hooks/useIsMobile'
 import { componentState } from '../../../utils/componentState'
 import ChartPlaceholder from '../../charts/ChartPlaceholder'
 import { lazyChart } from '../../charts/lazyChart'
+import { useServiceChart } from './serviceChartState'
 import { COMPONENT_SECTION_STORAGE_KEYS } from '../componentSections'
 import {
   chartMarkers,
@@ -21,6 +22,7 @@ import {
   dimensionStatus,
   installationBands,
   offBikeStretches,
+  pickDimension,
   seriesData,
   warningBands,
   yMax,
@@ -62,7 +64,8 @@ export default function ServiceChartPanel({
   const installed = componentState(component) === 'installed'
   const [viewChoice, setViewChoice] = useState<ChartView>('installation')
   const view: ChartView = installed ? viewChoice : 'lifetime'
-  const [dimensionChoice, setDimensionChoice] = useState<RequirementDimension | null>(null)
+  // Shared with Maintenance history's gap column (serviceChartState.ts).
+  const { dimensionChoice, dispatch } = useServiceChart()
 
   const panelStyle = {
     borderTop: '1px solid var(--mantine-color-default-border)',
@@ -100,7 +103,7 @@ export default function ServiceChartPanel({
                   style={isMobile ? { flex: 1 } : undefined}
                   data={dimensionOptions(history.requirement.dimensions)}
                   value={pickDimension(history, dimensionChoice)}
-                  onChange={(value) => setDimensionChoice(value as RequirementDimension)}
+                  onChange={(value) => dispatch({ type: 'dimension', dimension: value as RequirementDimension })}
                 />
               )}
               {installed && (
@@ -126,12 +129,6 @@ export default function ServiceChartPanel({
       )}
     </Stack>
   )
-}
-
-// The picked dimension while the requirement still has it, else the
-// driving one.
-function pickDimension(history: ServiceRequirementHistory, choice: RequirementDimension | null): RequirementDimension {
-  return choice && history.dimensions[choice] ? choice : history.requirement.driving_dimension
 }
 
 function ChartBody({

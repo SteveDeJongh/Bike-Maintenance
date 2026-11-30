@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { useLocation, useParams, Link } from 'react-router-dom'
 import { Alert, Anchor, Box, Group, Stack, Text } from '@mantine/core'
 import { ApiError } from '../api/client'
@@ -13,6 +13,12 @@ import InstallOnBikeModal from '../components/installOnBike/InstallOnBikeModal'
 import { componentState } from '../utils/componentState'
 import { installationRowId, worstRequirement } from '../components/component/componentPageModel'
 import PageLoader from '../components/PageLoader'
+import {
+  effectiveFilter,
+  initialServiceChartState,
+  serviceChartReducer,
+  ServiceChartContext,
+} from '../components/component/serviceChart/serviceChartState'
 
 // The component page (docs/frontend-ui.md, "Component page"): the one place
 // for a part's whole life -- header and actions, alert banners, lifetime
@@ -43,15 +49,24 @@ export default function ComponentDetail() {
     return () => window.clearTimeout(timer)
   }, [highlightedId, highlightedPresent])
 
-  // The requirement Service intervals' chart shows (and, in part 2, what
-  // Maintenance history follows): the one picked, while it's still an
-  // enabled requirement here, else the worst enabled one.
-  const [pickedRequirementId, setPickedRequirementId] = useState<number | null>(null)
+  // The service chart's shared state (serviceChartState.ts): the requirement
+  // the chart shows -- the one picked, while it's still enabled here, else
+  // the worst enabled one -- which Maintenance history's filter follows,
+  // plus the chart's dimension and the event hovered on either side.
+  const [chartState, dispatchChart] = useReducer(serviceChartReducer, initialServiceChartState)
   const requirements = component?.service_requirements ?? []
+  const enabledIds = requirements.filter((requirement) => requirement.enabled).map((requirement) => requirement.id)
   const selectedRequirementId =
-    requirements.find((requirement) => requirement.enabled && requirement.id === pickedRequirementId)?.id ??
+    requirements.find((requirement) => requirement.enabled && requirement.id === chartState.pickedRequirementId)?.id ??
     worstRequirement(requirements)?.id ??
     null
+  const chartContext = {
+    selectedRequirementId,
+    filter: effectiveFilter(chartState.filterChoice, selectedRequirementId, enabledIds),
+    dimensionChoice: chartState.dimensionChoice,
+    hoveredEventId: chartState.hoveredEventId,
+    dispatch: dispatchChart,
+  }
 
   if (!Number.isFinite(componentId) || (error instanceof ApiError && error.status === 404)) {
     return (
@@ -78,6 +93,7 @@ export default function ComponentDetail() {
   const retiredNow = componentState(component) === 'retired'
 
   return (
+    <ServiceChartContext.Provider value={chartContext}>
     <Stack>
       <ComponentPageHeader
         component={component}
@@ -90,12 +106,16 @@ export default function ComponentDetail() {
           component={component}
           openOnMount={toIntervals}
           selectedRequirementId={selectedRequirementId}
-          onSelectRequirement={setPickedRequirementId}
+          onSelectRequirement={(requirementId) => dispatchChart({ type: 'select', requirementId })}
         />
       </Box>
       <Group align="flex-start" gap="lg" wrap="wrap">
         <Box style={{ flex: '1 1 520px', minWidth: 0 }}>
-          <MaintenanceHistorySection componentId={componentId} events={component.maintenance_events} />
+          <MaintenanceHistorySection
+            componentId={componentId}
+            events={component.maintenance_events}
+            requirements={component.service_requirements}
+          />
         </Box>
         <Box style={{ flex: '1 1 440px', minWidth: 0 }}>
           <InstallationHistorySection
@@ -115,5 +135,6 @@ export default function ComponentDetail() {
         />
       )}
     </Stack>
+    </ServiceChartContext.Provider>
   )
 }

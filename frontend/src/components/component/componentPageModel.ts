@@ -208,6 +208,15 @@ export function maintenanceSummary(count: number): string {
   return count === 0 ? 'No events' : plural(count, 'event', 'events')
 }
 
+// Maintenance history's summary under a requirement filter: "4 of 7 events
+// · showing Wax"; "Loading Wax…" while its history loads; the plain count
+// for All.
+export function maintenanceFilterSummary(shown: number, total: number, requirementName: string | null, loading = false): string {
+  if (requirementName == null) return maintenanceSummary(total)
+  if (loading) return `Loading ${requirementName}…`
+  return `${shown} of ${plural(total, 'event', 'events')} · showing ${requirementName}`
+}
+
 // "3 installations · 2 bikes", or "Never installed".
 export function installationsSummary(installations: readonly ComponentInstallation[]): string {
   if (installations.length === 0) return 'Never installed'

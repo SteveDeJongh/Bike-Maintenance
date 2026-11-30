@@ -48,6 +48,12 @@ const DIMENSION_UNITS: Record<RequirementDimension, string> = {
   days: 'days',
 }
 
+// The chart's dimension: the picked one while the requirement still has it,
+// else the driving one.
+export function pickDimension(history: ServiceRequirementHistory, choice: RequirementDimension | null): RequirementDimension {
+  return choice && history.dimensions[choice] ? choice : history.requirement.driving_dimension
+}
+
 // "Chain lube · km since service".
 export function chartTitle(name: string, dimension: RequirementDimension): string {
   return `${name} · ${DIMENSION_UNITS[dimension]} since service`

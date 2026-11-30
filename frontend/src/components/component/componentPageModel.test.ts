@@ -5,6 +5,7 @@ import {
   identityParts,
   installationRangeText,
   installationsSummary,
+  maintenanceFilterSummary,
   maintenanceSummary,
   intervalsSummary,
   lastDoneText,
@@ -283,6 +284,12 @@ describe('installationsSummary / maintenanceSummary', () => {
     expect(maintenanceSummary(7)).toBe('7 events')
     expect(maintenanceSummary(1)).toBe('1 event')
     expect(maintenanceSummary(0)).toBe('No events')
+  })
+
+  it('names the filter', () => {
+    expect(maintenanceFilterSummary(4, 7, 'Wax')).toBe('4 of 7 events · showing Wax')
+    expect(maintenanceFilterSummary(7, 7, null)).toBe('7 events')
+    expect(maintenanceFilterSummary(7, 7, 'Wax', true)).toBe('Loading Wax…')
   })
 })
 
