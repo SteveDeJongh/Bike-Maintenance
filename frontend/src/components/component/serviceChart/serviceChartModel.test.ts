@@ -9,6 +9,8 @@ import {
   cycleSummary,
   dimensionOptions,
   dimensionStatus,
+  gapDimension,
+  gapText,
   installationBands,
   markerTooltip,
   offBikeStretches,
@@ -206,5 +208,36 @@ describe('dimensionOptions', () => {
   it('offers a switch only with more than one dimension', () => {
     expect(dimensionOptions(['distance'])).toEqual([])
     expect(dimensionOptions(['moving_time', 'days']).map((o) => o.label)).toEqual(['Hours', 'Days'])
+  })
+})
+
+describe('gapText', () => {
+  const event = (dimensions: ServiceRequirementHistory['events'][number]['dimensions']) => ({
+    event_id: 1, performed_at: iso(1), service_type_id: 1, service_type_name: 'Wax', dimensions,
+  })
+
+  it('formats each dimension', () => {
+    expect(gapText(event({ distance: { position: 0, reset: true, since_previous: 200_000 } }), 'distance')).toEqual({ text: '+200 km', reset: true })
+    expect(gapText(event({ moving_time: { position: 0, reset: true, since_previous: 45_000 } }), 'moving_time')?.text).toBe('+12.5 hrs')
+    expect(gapText(event({ days: { position: '2026-01-01', reset: true, since_previous: 28 } }), 'days')?.text).toBe('+28 days')
+  })
+
+  it('says "first" for the first one', () => {
+    expect(gapText(event({ distance: { position: 0, reset: true, since_previous: null } }), 'distance')?.text).toBe('first')
+  })
+
+  it('keeps the value for a service that did not reset, flagged', () => {
+    expect(gapText(event({ distance: { position: 0, reset: false, since_previous: 30_000 } }), 'distance')).toEqual({ text: '+30 km', reset: false })
+  })
+
+  it('has nothing for an event outside the filter, or a missing dimension', () => {
+    expect(gapText(undefined, 'distance')).toBeNull()
+    expect(gapText(event({}), 'days')).toBeNull()
+  })
+
+  it("uses the chart's dimension only for the charted requirement", () => {
+    const twoDims = { ...history, requirement: { ...history.requirement, dimensions: ['distance', 'days'] as ('distance' | 'days')[] }, dimensions: { ...history.dimensions, days: distance } }
+    expect(gapDimension(twoDims, 7, 'days')).toBe('days')
+    expect(gapDimension(twoDims, 8, 'days')).toBe('distance')
   })
 })

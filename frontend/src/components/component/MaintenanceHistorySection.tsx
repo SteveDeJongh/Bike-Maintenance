@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Button, Group, Paper, SegmentedControl, Stack, Text } from '@mantine/core'
+import { Box, Button, Group, Paper, SegmentedControl, Stack, Text, Tooltip } from '@mantine/core'
 import { IconTool } from '@tabler/icons-react'
 import { useSearchParams } from 'react-router-dom'
 import { useServiceRequirementHistory } from '../../api/queries'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import PageSection from '../PageSection'
 import DataList from '../datalist/DataList'
 import DataListRow from '../datalist/DataListRow'
@@ -13,6 +14,7 @@ import { formatShortDate } from '../../utils/datetime'
 import { formatDistance } from '../../utils/distance'
 import { eventNoteLine, maintenanceFilterSummary, orderRequirements } from './componentPageModel'
 import { COMPONENT_SECTION_STORAGE_KEYS } from './componentSections'
+import { gapDimension, gapText } from './serviceChart/serviceChartModel'
 import { deepLinkForcesAll, filterEvents, matchingEventIds, useServiceChart } from './serviceChart/serviceChartState'
 import type { ComponentMaintenanceEvent, ComponentServiceRequirementWithStatus } from '../../types/models'
 
@@ -49,7 +51,8 @@ export default function MaintenanceHistorySection({
   const linkedId = searchParams.get('event') ? Number(searchParams.get('event')) : null
   const linkedIndex = events.findIndex((event) => event.id === linkedId)
 
-  const { filter, dispatch } = useServiceChart()
+  const { filter, dispatch, selectedRequirementId, dimensionChoice } = useServiceChart()
+  const isMobile = useIsMobile()
   const enabled = orderRequirements(requirements).filter((requirement) => requirement.enabled)
   const filterRequirement = filter === 'all' ? null : (enabled.find((requirement) => requirement.id === filter) ?? null)
   // The same query (and cache) as the chart; a second requirement costs one
@@ -57,6 +60,10 @@ export default function MaintenanceHistorySection({
   const { data: filterHistory, isError } = useServiceRequirementHistory(filterRequirement?.id ?? null)
   const matching = filterRequirement ? matchingEventIds(filterHistory) : null
   const visible = filterEvents(events, matching)
+  // The gap column, under a requirement filter once its history is in.
+  const gapEvents = filterHistory ? new Map(filterHistory.events.map((event) => [event.event_id, event])) : null
+  const gapDim = filterHistory ? gapDimension(filterHistory, selectedRequirementId, dimensionChoice) : null
+  const showGap = filterRequirement != null && gapEvents != null && gapDim != null
 
   // The deep link, once its filter's history is known: switch to All if
   // the filter hides the linked event. Runs before the scroll below fires.
@@ -108,8 +115,10 @@ export default function MaintenanceHistorySection({
     filterRequirement?.requirement_name ?? null,
     filterRequirement != null && !filterHistory && !isError,
   )
-  const template = dataListTemplate({ leading: ['minmax(64px, auto)', '20px'], main: 'minmax(140px, 1fr)', fields: ['minmax(84px, auto)'] })
-  const minWidth = dataListMinWidth({ leading: [64, 20], main: 140, fields: [84] })
+  // On a phone the gap shares the "at …" line, so that column is wider.
+  const fieldWidth = showGap && isMobile ? 150 : 84
+  const template = dataListTemplate({ leading: ['minmax(64px, auto)', '20px'], main: 'minmax(140px, 1fr)', fields: [`minmax(${fieldWidth}px, auto)`] })
+  const minWidth = dataListMinWidth({ leading: [64, 20], main: 140, fields: [fieldWidth] })
 
   return (
     <PageSection
@@ -169,9 +178,11 @@ export default function MaintenanceHistorySection({
                       </Text>
                     )}
                   </Stack>
-                  <Text size="sm" c="dimmed" ta="right" style={{ whiteSpace: 'nowrap' }}>
-                    at {formatDistance(event.component_distance_at_event_meters)}
-                  </Text>
+                  <DistanceCell
+                    at={`at ${formatDistance(event.component_distance_at_event_meters)}`}
+                    gap={showGap ? gapText(gapEvents.get(event.id), gapDim) : null}
+                    inline={isMobile}
+                  />
                 </DataListRow>
               )
             })}
@@ -194,5 +205,38 @@ export default function MaintenanceHistorySection({
       />
       {sessionId !== null && <ServiceSessionViewModal opened onClose={() => setSessionId(null)} sessionId={sessionId} />}
     </PageSection>
+  )
+}
+
+// "at 1,160 km", and under a requirement filter the gap since the previous
+// one ("+200 km", "first") in the primary colour -- dimmed, with a
+// tooltip, for a service that didn't move the due point. A phone puts both
+// on one line.
+function DistanceCell({ at, gap, inline }: { at: string; gap: { text: string; reset: boolean } | null; inline: boolean }) {
+  const gapLine = gap && (
+    <Tooltip label="Didn't extend the due point" disabled={gap.reset} withArrow>
+      <Text size="xs" fw={500} c={gap.reset ? 'var(--mantine-primary-color-filled)' : 'dimmed'} style={{ whiteSpace: 'nowrap' }}>
+        {gap.text}
+      </Text>
+    </Tooltip>
+  )
+  const atLine = (
+    <Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+      {at}
+    </Text>
+  )
+  if (inline) {
+    return (
+      <Group gap={6} wrap="nowrap" justify="flex-end">
+        {atLine}
+        {gapLine}
+      </Group>
+    )
+  }
+  return (
+    <Stack gap={0} align="flex-end">
+      {atLine}
+      {gapLine}
+    </Stack>
   )
 }

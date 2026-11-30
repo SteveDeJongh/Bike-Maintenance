@@ -288,3 +288,32 @@ export function offBikeStretches(history: ServiceRequirementHistory, window: Cha
     .map((stretch) => ({ x1: Math.max(stretch.x1, window.from), x2: Math.min(stretch.x2, window.to) }))
     .filter((stretch) => stretch.x2 > stretch.x1)
 }
+
+// Maintenance history's gap line under a requirement filter: the distance,
+// time or days since the previous satisfying event on the chart's
+// dimension ("+200 km", "+12.5 hrs", "+28 days"), or "first". `reset:
+// false` (a hollow marker) is shown dimmed with "Didn't extend the due
+// point".
+export function gapText(
+  event: ServiceRequirementHistory['events'][number] | undefined,
+  dimension: RequirementDimension,
+): { text: string; reset: boolean } | null {
+  const dim = event?.dimensions[dimension]
+  if (!dim) return null
+  return {
+    text: dim.since_previous == null ? 'first' : `+${formatAmount(dim.since_previous, dimension)}`,
+    reset: dim.reset,
+  }
+}
+
+// The gap column's dimension: the chart's own while the filter is the
+// charted requirement, else the filtered requirement's driving one.
+export function gapDimension(
+  history: ServiceRequirementHistory,
+  chartedRequirementId: number | null,
+  dimensionChoice: RequirementDimension | null,
+): RequirementDimension {
+  return history.requirement.id === chartedRequirementId
+    ? pickDimension(history, dimensionChoice)
+    : history.requirement.driving_dimension
+}
