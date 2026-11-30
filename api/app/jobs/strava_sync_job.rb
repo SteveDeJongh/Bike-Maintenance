@@ -35,7 +35,16 @@ class StravaSyncJob < ApplicationJob
   # is simply never reached, by construction -- the rescue below exists to
   # *record* that a run failed (see record_failure), not to swallow the
   # error; it still re-raises so the job reports as failed.
-  def perform(user_id, full_resync: false)
+  #
+  # full_gear: true (or full_resync: true) ends the run with Strava::GearSync's
+  # full gear refresh -- GET /athlete plus GET /gear/{id} for every known
+  # gear id, so a bike renamed or retired on Strava (or added and not yet
+  # ridden) shows up. Callers: "Sync now" (POST /strava/sync without auto),
+  # strava:sync_all, and every full refresh. Otherwise (automatic syncs) only
+  # gear ids seen in this run's rides that aren't cached yet are fetched
+  # (Strava::UncachedGear) -- an incremental run that found nothing new
+  # costs no gear calls at all.
+  def perform(user_id, full_resync: false, full_gear: false)
     user = User.find(user_id)
     credential = user.strava_credential
     return if credential.nil?
@@ -47,7 +56,7 @@ class StravaSyncJob < ApplicationJob
     credential.update_column(started_column, Time.current)
 
     begin
-      run_sync(user, credential, full_resync: full_resync)
+      run_sync(user, credential, full_resync: full_resync, full_gear: full_gear)
     rescue StandardError => e
       record_failure(credential, e, kind: full_resync ? "full" : "incremental")
       raise
@@ -88,12 +97,13 @@ class StravaSyncJob < ApplicationJob
     newest && (newest - CURSOR_OVERLAP).to_i
   end
 
-  def run_sync(user, credential, full_resync:)
+  def run_sync(user, credential, full_resync:, full_gear:)
     access_token = credential.ensure_fresh_access_token!
     after = full_resync ? nil : incremental_cursor(user)
     client = Strava::Client.new
     max_pages = full_resync ? FULL_SYNC_MAX_PAGES : MAX_PAGES
     seen_strava_ids = Set.new
+    seen_gear_ids = Set.new
     page = 1
     ended_naturally = false
 
@@ -116,12 +126,17 @@ class StravaSyncJob < ApplicationJob
         next unless SYNCED_TYPES.include?(raw["type"])
 
         seen_strava_ids << raw["id"] if full_resync
+        seen_gear_ids << raw["gear_id"] if raw["gear_id"].present?
         upsert_activity(user, raw, bikes_by_gear_id, activities_by_strava_id)
       end
       page += 1
     end
 
-    Strava::GearSync.new(user).call
+    if full_resync || full_gear
+      Strava::GearSync.new(user).call
+    else
+      Strava::UncachedGear.call(user, seen_gear_ids.to_a)
+    end
 
     reconcile!(user, seen_strava_ids, ended_naturally) if full_resync
     credential.update!(

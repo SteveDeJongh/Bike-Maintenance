@@ -128,8 +128,10 @@ class StravaController < ApplicationController
     else
       # A signal, not a lock -- set before enqueueing so the very next status
       # read already reports sync_in_progress. The job clears it in an ensure.
+      # "Sync now" also refreshes every gear detail (full_gear), so a bike
+      # renamed, retired or added on Strava shows up when it's pressed.
       current_user.strava_credential&.update!(sync_started_at: Time.current)
-      StravaSyncJob.perform_later(current_user.id)
+      StravaSyncJob.perform_later(current_user.id, full_gear: true)
     end
 
     head :accepted

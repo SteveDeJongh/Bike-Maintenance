@@ -45,8 +45,21 @@
   rides too: if ride A's event fails and a later ride B's succeeds, a cursor of B alone
   would skip A forever. Upserts are idempotent, so the overlap only re-reads a few rides. Only `Ride`/`VirtualRide`-type activities are stored (`SYNCED_TYPES`) — the
   latter is what Zwift/virtual-trainer rides come back as, a distinct `type` from plain
-  `"Ride"`, not a flag on a Ride. It also runs `Strava::GearSync` once after paging
-  finishes, so the gear cache stays current on every routine sync. `perform(user_id,
+  `"Ride"`, not a flag on a Ride. After paging it refreshes gear, in one of two
+  ways (`full_gear:`, default `false`):
+  - **Full gear refresh** (`Strava::GearSync#call`: `GET /athlete`, plus `GET
+    /gear/{id}` for every known id). Runs when `full_gear: true` or
+    `full_resync: true`: "Sync now" (`POST /strava/sync` without `auto`),
+    `strava:sync_all` (the future nightly run), every full refresh, and
+    `strava:resync_all`. "Refresh gear list" calls `GearSync` directly.
+  - **New gear only** (`Strava::UncachedGear`, for the distinct gear ids in this
+    run's rides that aren't cached yet). Runs for automatic syncs (see "Automatic
+    sync"). A run that finds nothing new makes no gear calls.
+
+  So a bike renamed or retired on Strava, or added there but not yet ridden,
+  appears after "Sync now", "Refresh gear list" or the nightly run, not after an
+  automatic sync. A ride on a new bike does bring that bike's gear in either way.
+  `perform(user_id,
   full_resync: true)` ignores the incremental cursor and re-fetches from the beginning of
   the user's history — the cursor only looks forward from the latest already-stored
   activity, so it can't backfill history from before a change like widening
@@ -133,7 +146,7 @@
   summary omits retired gear — unconfirmed either way, so the union avoids silently
   losing a known id), then each id gets enriched via `GET /gear/{id}` (name, brand,
   model, retired — none of which the activity or athlete endpoints provide). Runs on
-  every sync, and via a dedicated "Refresh gear list" button (`POST
+  every sync that does the full gear refresh (see `full_gear:` above), and via a dedicated "Refresh gear list" button (`POST
   /strava/refresh_gear`) for picking up a newly-added, not-yet-ridden bike immediately.
 - Gear-to-bike mapping has no separate screen — it reuses the existing Bike edit form's
   "Strava gear ID" field (`PATCH /bikes/:id`), surfaced through Settings → Strava's

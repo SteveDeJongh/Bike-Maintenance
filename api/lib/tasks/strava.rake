@@ -1,8 +1,10 @@
 namespace :strava do
-  desc "Sync Strava activities for every user with a connected credential"
+  # The future nightly run: incremental rides, plus the full gear refresh
+  # (full_gear) that automatic syncs skip.
+  desc "Sync Strava activities (and refresh all gear) for every user with a connected credential"
   task sync_all: :environment do
     User.joins(:strava_credential).find_each do |user|
-      StravaSyncJob.perform_now(user.id)
+      StravaSyncJob.perform_now(user.id, full_gear: true)
     end
   end
 

@@ -132,8 +132,8 @@ RSpec.describe "Strava", type: :request do
   end
 
   describe "POST /strava/sync" do
-    it "enqueues a sync job for the current user" do
-      expect { post "/strava/sync" }.to have_enqueued_job(StravaSyncJob).with(current_user.id)
+    it "enqueues a sync job with the full gear refresh for \"Sync now\"" do
+      expect { post "/strava/sync" }.to have_enqueued_job(StravaSyncJob).with(current_user.id, full_gear: true)
       expect(response).to have_http_status(:accepted)
     end
 

@@ -230,21 +230,48 @@ RSpec.describe StravaSyncJob, type: :job do
     expect(activity.ignored_at).to be_nil
   end
 
-  it "also runs a gear sync after paging activities" do
-    allow(client).to receive(:fetch_activities)
-      .with(access_token: anything, after: nil, page: 1, per_page: 100)
-      .and_return([ride(id: 1, gear_id: "g1")])
-    allow(client).to receive(:fetch_activities)
-      .with(access_token: anything, after: nil, page: 2, per_page: 100)
-      .and_return([])
-    allow(client).to receive(:fetch_gear).with("g1", access_token: anything)
-      .and_return("name" => "My Gravel Bike", "retired" => false)
+  describe "gear refresh" do
+    before do
+      allow(client).to receive(:fetch_activities)
+        .with(access_token: anything, after: nil, page: 1, per_page: 100)
+        .and_return([ride(id: 1, gear_id: "g1"), ride(id: 2, gear_id: "g2"), ride(id: 3, gear_id: "g1")])
+      allow(client).to receive(:fetch_activities)
+        .with(access_token: anything, after: nil, page: 2, per_page: 100)
+        .and_return([])
+      create(:strava_gear, user: user, strava_gear_id: "g1", name: "Cached Road Bike")
+      allow(client).to receive(:fetch_gear).with("g2", access_token: anything)
+        .and_return("name" => "My Gravel Bike", "retired" => false)
+    end
 
-    StravaSyncJob.perform_now(user.id)
+    it "with full_gear: false, fetches only gear ids from this run that aren't cached, and skips GET /athlete" do
+      StravaSyncJob.perform_now(user.id, full_gear: false)
 
-    gear = StravaGear.find_by(user: user, strava_gear_id: "g1")
-    expect(gear).to be_present
-    expect(gear.name).to eq("My Gravel Bike")
+      expect(client).not_to have_received(:fetch_athlete)
+      expect(client).to have_received(:fetch_gear).with("g2", access_token: anything).once
+      expect(client).not_to have_received(:fetch_gear).with("g1", access_token: anything)
+      expect(StravaGear.find_by(user: user, strava_gear_id: "g2").name).to eq("My Gravel Bike")
+    end
+
+    it "with full_gear: false and no new gear, makes no gear calls at all" do
+      create(:strava_gear, user: user, strava_gear_id: "g2", name: "Cached Gravel Bike")
+
+      StravaSyncJob.perform_now(user.id)
+
+      expect(client).not_to have_received(:fetch_athlete)
+      expect(client).not_to have_received(:fetch_gear)
+    end
+
+    it "with full_gear: true, runs the full GearSync: GET /athlete and every known gear id" do
+      allow(client).to receive(:fetch_gear).with("g1", access_token: anything)
+        .and_return("name" => "Renamed Road Bike", "retired" => false)
+
+      StravaSyncJob.perform_now(user.id, full_gear: true)
+
+      expect(client).to have_received(:fetch_athlete)
+      expect(client).to have_received(:fetch_gear).with("g1", access_token: anything)
+      expect(client).to have_received(:fetch_gear).with("g2", access_token: anything)
+      expect(StravaGear.find_by(user: user, strava_gear_id: "g1").name).to eq("Renamed Road Bike")
+    end
   end
 
   it "records last_synced_at on the credential after a successful sync, even with no new activities" do
