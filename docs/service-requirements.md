@@ -325,10 +325,30 @@ selected requirement got through each service cycle, over time.
     starts at the value and allowance in force), the stepped guide, cycle stats
     (Lifetime counts every cycle, This installation only those started during it),
     markers, labels, and the dimension status (`compute_status`'s rule).
-- **Fetching:** `useServiceRequirementHistory(id, enabled)` runs only while the chart
-  shows (section unfolded, chart not hidden). Its key, `['service_requirement_history',
-  id]`, is in the `serviceStatus`, `intervals`, `categorySettings` and
-  `notificationSettings` invalidation groups.
+- **Shared state** (`serviceChartState.ts`): a reducer on `ComponentDetail`, provided
+  through `ServiceChartContext` and never in React Query. It holds:
+  - the picked requirement (the chart shows it while it's enabled, else the worst);
+  - the chart's dimension (reset by a new selection);
+  - Maintenance history's filter. `null` follows the selection: `select` sets it back to
+    following, and a hand-picked `filter` changes only the list;
+  - the hovered event, set from a marker (hover, tap, focus) or a list row (hover,
+    focus).
+- **Linked to Maintenance history** ("Component page" in `docs/frontend-ui.md`):
+  - **The filter** matches the events in that requirement's own history payload
+    (`matchingEventIds`), so satisfiers are never re-derived on the client.
+  - **The gap line** is each event's `since_previous`, on the chart's dimension when the
+    filter is the charted requirement, else that requirement's driving one
+    (`gapDimension`, `gapText`). It's dimmed when `reset` is false.
+  - **The hovered event** highlights its row and rings its marker. A marker reports its
+    own position once active, so a hover from the list can place the tooltip; an event
+    outside the chart's range has no marker, and nothing happens.
+- **Fetching:** `useServiceRequirementHistory(id, enabled)` runs for the chart only while
+  the chart shows (section unfolded, chart not hidden). Maintenance history also runs
+  it for its requirement filter, whatever the chart is doing, on the same cache. That's
+  one more GET when the filter isn't the charted requirement, and every event shows
+  until it loads. Its key, `['service_requirement_history', id]`, is in the
+  `serviceStatus`, `intervals`, `categorySettings` and `notificationSettings`
+  invalidation groups.
 
 ## Batch service logging
 

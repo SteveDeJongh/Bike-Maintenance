@@ -51,7 +51,7 @@ export default function MaintenanceHistorySection({
   const linkedId = searchParams.get('event') ? Number(searchParams.get('event')) : null
   const linkedIndex = events.findIndex((event) => event.id === linkedId)
 
-  const { filter, dispatch, selectedRequirementId, dimensionChoice } = useServiceChart()
+  const { filter, dispatch, selectedRequirementId, dimensionChoice, hoveredEventId } = useServiceChart()
   const isMobile = useIsMobile()
   const enabled = orderRequirements(requirements).filter((requirement) => requirement.enabled)
   const filterRequirement = filter === 'all' ? null : (enabled.find((requirement) => requirement.id === filter) ?? null)
@@ -162,7 +162,12 @@ export default function MaintenanceHistorySection({
                   id={rowId(event.id)}
                   ariaLabel={`${event.service_type_name}, ${formatShortDate(event.performed_at)}, open`}
                   onOpen={() => open(event)}
-                  tone={event.id === highlightedId ? 'highlight' : undefined}
+                  // The deep link's brief highlight, or the chart marker
+                  // hovered right now (no scroll, no timeout).
+                  tone={event.id === highlightedId || event.id === hoveredEventId ? 'highlight' : undefined}
+                  onHoverChange={(hovered) =>
+                    dispatch({ type: 'hover', eventId: hovered ? event.id : null })
+                  }
                 >
                   <Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
                     {formatShortDate(event.performed_at)}

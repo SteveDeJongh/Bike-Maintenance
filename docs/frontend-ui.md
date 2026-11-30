@@ -135,14 +135,16 @@ the same.
       (the text, never the arrow). The full label shows in a tooltip when it's cut off.
       A column with a `description` always gets a tooltip ("Total time · Over the
       component's whole life").
-  - **`DataListRow`** `({ ariaLabel, onOpen, tone, stacked })`: the whole row is a
+  - **`DataListRow`** `({ ariaLabel, onOpen, tone, stacked, onHoverChange })`: the whole row is a
     button (Enter/Space, the caller's accessible name), styled by `.data-list-row`.
     Without `onOpen` it's a plain row on the same grid and styling, with no button role,
     hover or click: the Bike setup checklist's rows, which are full of inputs, are these.
     `tone` is `warning` (the no-bike orange), `muted` (a retired or already-tracked row),
-    `highlight` (a deep-linked row), `error` (a row the server rejected) or `session`
-    (a service session's header and its services on the Maintenance page: half the
-    band background, via `color-mix`).
+    `highlight` (a deep-linked row, or the row of a hovered chart marker: the warning
+    tint plus a short bar at the left edge), `error` (a row the server rejected) or
+    `session` (a service session's header and its services on the Maintenance page:
+    half the band background, via `color-mix`). `onHoverChange(hovered)` reports
+    pointer enter/leave and keyboard focus/blur.
   - **`DataListBand`** `({ title, aside })`: a full-width row between data rows, such as
     Activity's week bands and the Maintenance page's month and component bands.
   - **Alignment:** the header and every row are subgrids of the one parent grid, so a
@@ -401,6 +403,19 @@ place for a part's whole life. Everything comes from `GET /components/:id`.
     or else the event's edit form. **`?event=<id>`** (from Activity and the bike page)
     shows that row: it unfolds the section (`PageSection`'s `openOnMount`), scrolls to
     the row, highlights it (`DataListRow`'s `highlight` tone) and opens it.
+    - **Filter** (header, hidden with one enabled interval): All, then each enabled
+      interval. It follows the chart's selection: selecting an interval row sets it,
+      and picking it by hand changes only the list. An interval shows the events in its
+      service history ("Service chart" in `docs/service-requirements.md`). The summary
+      reads "4 of 7 events · showing Wax", and "Show all" counts after filtering. A
+      deep-linked event the filter hides switches it to All first.
+    - **Gap** (under an interval filter): a second line under "at 1,160 km", in the
+      primary colour: "+200 km", "+12.5 hrs", "+28 days", or "first" — dimmed, with
+      "Didn't extend the due point", for a service that didn't move the due point. On
+      a phone it shares the "at" line.
+    - **Hover link:** hovering, tapping or focusing a chart marker highlights its row
+      (no scroll, no timeout); hovering or focusing a row enlarges and rings its
+      marker and shows its tooltip, when the event is in the chart's range.
   - **Installations** ("3 installations · 2 bikes", `installationsSummary`): every
     assignment by `installationStatus` (`utils/installationStatus.ts`: `current` |
     `retired_bike` | `past`) -- current ones, then open ones left on a retired bike

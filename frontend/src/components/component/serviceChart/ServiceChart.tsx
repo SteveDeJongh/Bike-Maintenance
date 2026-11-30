@@ -1,5 +1,5 @@
 import '@mantine/charts/styles.css'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { LineChart } from '@mantine/charts'
 import { Box, Paper, Text } from '@mantine/core'
 import { useElementSize } from '@mantine/hooks'
@@ -42,9 +42,13 @@ export interface ServiceChartProps {
   strip?: { id: number; x1: number; x2: number; label: string }[]
   markers: ChartMarker[]
   current: { x: number; y: number; label: string; color: string }
+  // The hovered (tapped, focused) event, shared with Maintenance history:
+  // set from a marker here or from a list row there.
+  activeEventId: number | null
+  onActiveEventChange: (eventId: number | null) => void
 }
 
-type ActiveMarker = { marker: ChartMarker; cx: number; cy: number }
+type MarkerAnchor = { eventId: number; cx: number; cy: number }
 
 const PRIMARY = 'var(--mantine-primary-color-filled)'
 const color = (name: string, shade: 'filled' | 'text' = 'filled') => `var(--mantine-color-${name}-${shade})`
@@ -60,19 +64,26 @@ export default function ServiceChart({
   strip = [],
   markers,
   current,
+  activeEventId,
+  onActiveEventChange,
 }: ServiceChartProps) {
   const { ref, width } = useElementSize()
-  const [active, setActive] = useState<ActiveMarker | null>(null)
+  // Where the active marker sits, reported by the marker itself once it's
+  // drawn -- so a hover from the list can place the tooltip too.
+  const [anchor, setAnchor] = useState<MarkerAnchor | null>(null)
+  const reportAnchor = useCallback((eventId: number, cx: number, cy: number) => {
+    setAnchor((shown) => (shown?.eventId === eventId && shown.cx === cx && shown.cy === cy ? shown : { eventId, cx, cy }))
+  }, [])
+  // An event outside the window has no marker: nothing happens.
+  const activeMarker = markers.find((marker) => marker.eventId === activeEventId) ?? null
   const plotWidth = Math.max(width - Y_AXIS_WIDTH - MARGIN.left - MARGIN.right, 120)
   const { ticks, format } = timeTicks(window.from, window.to, plotWidth)
   // The strip's bands use the plot's own x-scale.
   const toPx = (x: number) => Y_AXIS_WIDTH + MARGIN.left + ((x - window.from) / Math.max(window.to - window.from, 1)) * plotWidth
 
-  const show = (marker: ChartMarker, cx: number, cy: number) => setActive({ marker, cx, cy })
-  const hide = (marker: ChartMarker) => setActive((shown) => (shown?.marker.eventId === marker.eventId ? null : shown))
 
   return (
-    <Box ref={ref} pos="relative" onMouseLeave={() => setActive(null)}>
+    <Box ref={ref} pos="relative">
       {strip.length > 0 && (
         <Box pos="relative" h={STRIP_HEIGHT} mb={2} aria-label="Installations">
           {strip.map((band) => (
@@ -171,9 +182,9 @@ export default function ServiceChart({
                 cy={props.cy ?? 0}
                 marker={marker}
                 dimension={dimension}
-                onShow={show}
-                onHide={hide}
-                onToggle={(m, cx, cy) => (active?.marker.eventId === m.eventId ? setActive(null) : show(m, cx, cy))}
+                active={marker.eventId === activeEventId}
+                onActiveChange={onActiveEventChange}
+                onAnchor={reportAnchor}
               />
             )}
           />
@@ -199,9 +210,11 @@ export default function ServiceChart({
           )}
         />
       </LineChart>
-      {active && (
+      {activeMarker && anchor?.eventId === activeMarker.eventId && (
         <MarkerTooltip
-          active={{ ...active, cy: active.cy + (strip.length > 0 ? STRIP_HEIGHT + 2 : 0) }}
+          marker={activeMarker}
+          cx={anchor.cx}
+          cy={anchor.cy + (strip.length > 0 ? STRIP_HEIGHT + 2 : 0)}
           dimension={dimension}
           width={width}
         />
@@ -211,40 +224,47 @@ export default function ServiceChart({
 }
 
 // A diamond on the x-axis: filled when the service moved the due point,
-// hollow when it didn't. Hover, tap or keyboard focus shows its tooltip.
+// hollow when it didn't. Hover, tap or keyboard focus makes it the active
+// event (highlighting its Maintenance history row); active, it's larger
+// and ringed, and its tooltip shows.
 function MarkerShape({
   cx,
   cy,
   marker,
   dimension,
-  onShow,
-  onHide,
-  onToggle,
+  active,
+  onActiveChange,
+  onAnchor,
 }: {
   cx: number
   cy: number
   marker: ChartMarker
   dimension: RequirementDimension
-  onShow: (marker: ChartMarker, cx: number, cy: number) => void
-  onHide: (marker: ChartMarker) => void
-  onToggle: (marker: ChartMarker, cx: number, cy: number) => void
+  active: boolean
+  onActiveChange: (eventId: number | null) => void
+  onAnchor: (eventId: number, cx: number, cy: number) => void
 }) {
+  useEffect(() => {
+    if (active) onAnchor(marker.eventId, cx, cy)
+  }, [active, cx, cy, marker.eventId, onAnchor])
+
   const tooltip = markerTooltip(marker, dimension)
-  const s = MARKER_SIZE
+  const s = active ? MARKER_SIZE + 2 : MARKER_SIZE
   return (
     <g
       tabIndex={0}
       role="img"
       aria-label={[tooltip.title, ...tooltip.lines].join(', ')}
       style={{ cursor: 'pointer', outline: 'none' }}
-      onMouseEnter={() => onShow(marker, cx, cy)}
-      onMouseLeave={() => onHide(marker)}
-      onFocus={() => onShow(marker, cx, cy)}
-      onBlur={() => onHide(marker)}
-      onClick={() => onToggle(marker, cx, cy)}
+      onMouseEnter={() => onActiveChange(marker.eventId)}
+      onMouseLeave={() => onActiveChange(null)}
+      onFocus={() => onActiveChange(marker.eventId)}
+      onBlur={() => onActiveChange(null)}
+      onClick={() => onActiveChange(active ? null : marker.eventId)}
     >
       {/* A larger invisible target, for fingers. */}
       <rect x={cx - 11} y={cy - 11} width={22} height={22} fill="transparent" />
+      {active && <circle cx={cx} cy={cy} r={s + 5} fill="none" stroke={PRIMARY} strokeWidth={1.5} strokeOpacity={0.5} />}
       <path
         d={`M ${cx} ${cy - s} L ${cx + s} ${cy} L ${cx} ${cy + s} L ${cx - s} ${cy} Z`}
         fill={marker.reset ? PRIMARY : 'var(--mantine-color-body)'}
@@ -255,10 +275,22 @@ function MarkerShape({
   )
 }
 
-function MarkerTooltip({ active, dimension, width }: { active: ActiveMarker; dimension: RequirementDimension; width: number }) {
-  const tooltip = markerTooltip(active.marker, dimension)
+function MarkerTooltip({
+  marker,
+  cx,
+  cy,
+  dimension,
+  width,
+}: {
+  marker: ChartMarker
+  cx: number
+  cy: number
+  dimension: RequirementDimension
+  width: number
+}) {
+  const tooltip = markerTooltip(marker, dimension)
   // Keep it inside the chart near the edges.
-  const anchor = active.cx < 90 ? '0%' : active.cx > width - 90 ? '-100%' : '-50%'
+  const anchor = cx < 90 ? '0%' : cx > width - 90 ? '-100%' : '-50%'
   return (
     <Paper
       withBorder
@@ -268,8 +300,8 @@ function MarkerTooltip({ active, dimension, width }: { active: ActiveMarker; dim
       radius="sm"
       style={{
         position: 'absolute',
-        left: active.cx,
-        top: active.cy - 12,
+        left: cx,
+        top: cy - 16,
         transform: `translate(${anchor}, -100%)`,
         pointerEvents: 'none',
         zIndex: 2,

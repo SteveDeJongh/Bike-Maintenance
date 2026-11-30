@@ -145,6 +145,7 @@ function ChartBody({
   controls: ReactNode
 }) {
   const dimension = pickDimension(history, dimensionChoice)
+  const { hoveredEventId, dispatch } = useServiceChart()
   const series = history.dimensions[dimension]
   if (!series) return null
 
@@ -178,6 +179,8 @@ function ChartBody({
         offBike={offBikeStretches(history, window)}
         strip={view === 'lifetime' ? installationBands(history, window) : undefined}
         markers={chartMarkers(history, dimension, window)}
+        activeEventId={hoveredEventId}
+        onActiveEventChange={(eventId) => dispatch({ type: 'hover', eventId })}
         current={{
           x: last?.x ?? window.to,
           y: last?.used ?? 0,

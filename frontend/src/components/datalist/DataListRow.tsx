@@ -5,7 +5,8 @@ const TONE_BACKGROUND = {
   warning: 'var(--mantine-color-orange-light)',
   // A retired bike or component.
   muted: 'var(--mantine-color-gray-light)',
-  // A deep-linked row, briefly (the component page's ?event=<id>).
+  // A deep-linked row, briefly (the component page's ?event=<id>), or the
+  // row of a hovered chart marker; plus a short left edge (TONE_EDGE).
   highlight: 'var(--mantine-color-yellow-light)',
   // A row the server rejected (Bike setup's row errors).
   error: 'var(--mantine-color-red-light)',
@@ -15,6 +16,11 @@ const TONE_BACKGROUND = {
   // A selected row (the Strava Rides tab's checkboxes): a faint primary tint.
   selected: 'color-mix(in srgb, var(--mantine-primary-color-light) 60%, transparent)',
 } as const
+
+// A short bar at the row's left edge, vertically centred, over the tone.
+const TONE_EDGE: Partial<Record<keyof typeof TONE_BACKGROUND, string>> = {
+  highlight: 'var(--mantine-color-yellow-filled)',
+}
 
 // One DataList row: the whole row is the click target and a keyboard
 // button (Enter/Space), named by the caller's ariaLabel. On the grid it's
@@ -29,6 +35,7 @@ export default function DataListRow({
   onOpen,
   tone,
   stacked = false,
+  onHoverChange,
   children,
 }: {
   // A DOM id, e.g. for scrolling a deep-linked row into view.
@@ -37,6 +44,9 @@ export default function DataListRow({
   onOpen?: () => void
   tone?: keyof typeof TONE_BACKGROUND
   stacked?: boolean
+  // Pointer over the row or keyboard focus on it (true), and leaving (false)
+  // -- e.g. the component page's chart marker link.
+  onHoverChange?: (hovered: boolean) => void
   children: ReactNode
 }) {
   function handleKeyDown(event: KeyboardEvent) {
@@ -48,7 +58,15 @@ export default function DataListRow({
 
   const shared: CSSProperties = {
     borderTop: '1px solid var(--mantine-color-default-border)',
-    background: tone ? TONE_BACKGROUND[tone] : undefined,
+    backgroundColor: tone ? TONE_BACKGROUND[tone] : undefined,
+    ...(tone && TONE_EDGE[tone]
+      ? {
+          backgroundImage: `linear-gradient(${TONE_EDGE[tone]}, ${TONE_EDGE[tone]})`,
+          backgroundSize: '3px 60%',
+          backgroundPosition: 'left center',
+          backgroundRepeat: 'no-repeat',
+        }
+      : {}),
     color: tone === 'muted' ? 'var(--mantine-color-dimmed)' : undefined,
     cursor: onOpen ? 'pointer' : undefined,
   }
@@ -72,7 +90,20 @@ export default function DataListRow({
     )
 
   return (
-    <div id={id} role="button" tabIndex={0} aria-label={ariaLabel} className="data-list-row" onClick={onOpen} onKeyDown={handleKeyDown} style={style}>
+    <div
+      id={id}
+      role="button"
+      tabIndex={0}
+      aria-label={ariaLabel}
+      className="data-list-row"
+      onClick={onOpen}
+      onKeyDown={handleKeyDown}
+      onMouseEnter={onHoverChange && (() => onHoverChange(true))}
+      onMouseLeave={onHoverChange && (() => onHoverChange(false))}
+      onFocus={onHoverChange && (() => onHoverChange(true))}
+      onBlur={onHoverChange && (() => onHoverChange(false))}
+      style={style}
+    >
       {children}
     </div>
   )
