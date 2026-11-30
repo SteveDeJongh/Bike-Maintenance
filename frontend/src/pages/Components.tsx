@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Alert, Button, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
 import { useBikes, useComponents, useTableViewPreference } from '../api/queries'
 import ComponentsList from '../components/componentList/ComponentsList'
@@ -14,6 +14,7 @@ import { useAllCategories } from '../hooks/useAllCategories'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { categoryLabel, COMPONENT_LIST_FIELD_LABELS, COMPONENT_LIST_FIELDS } from '../constants'
 import type { ComponentListItem, TableViewPreferenceData } from '../types/models'
+import PageLoader from '../components/PageLoader'
 
 const FIELD_OPTIONS = COMPONENT_LIST_FIELDS.map((field) => ({ key: field, label: COMPONENT_LIST_FIELD_LABELS[field] }))
 
@@ -38,7 +39,7 @@ export default function Components() {
         <Button onClick={() => setCreateOpened(true)}>+ New component</Button>
       </Group>
 
-      {(isPending || preferencePending) && <Loader />}
+      {(isPending || preferencePending) && <PageLoader />}
 
       {isError && (
         <Alert color="red" title="Failed to load components">

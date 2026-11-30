@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Alert, Anchor, Box, Button, Group, Loader, NumberInput, Paper, Stack, Switch, Text } from '@mantine/core'
+import { Alert, Anchor, Box, Button, Group, NumberInput, Paper, Stack, Switch, Text } from '@mantine/core'
 import { IconChevronRight } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { useCategoryServiceRequirements, useComponentCategorySettings, useNotificationSetting } from '../../api/queries'
@@ -12,6 +12,7 @@ import { useAllCategories } from '../../hooks/useAllCategories'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { MOBILE_TAP_TARGET_STYLE } from '../../utils/touchTarget'
 import type { NotificationSetting } from '../../types/models'
+import PageLoader from '../../components/PageLoader'
 
 // Settings → Service alerts (docs/frontend-ui.md, "Settings pages"): the
 // global NotificationSetting (alerts on/off, the warning threshold with a
@@ -25,7 +26,7 @@ export default function ServiceAlertsPage() {
       <Stack>
         <SettingsPageHeader section="service-alerts" />
         {isPending ? (
-          <Loader />
+          <PageLoader />
         ) : (
           <Alert color="red" title="Failed to load service alert settings">
             {error?.message}

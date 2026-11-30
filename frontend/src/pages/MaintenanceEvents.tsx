@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, Group, Loader, Menu, Paper, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Menu, Paper, Stack, Text, Title } from '@mantine/core'
 import { IconChevronDown } from '@tabler/icons-react'
 import { useBikes, useComponents, useMaintenanceLog, useServiceTypes, useTableViewPreference } from '../api/queries'
 import BatchServiceModal from '../components/forms/BatchServiceModal'
@@ -18,13 +18,14 @@ import { categoryLabel } from '../constants'
 import { MOBILE_TAP_TARGET_STYLE } from '../utils/touchTarget'
 import { useIsMobile } from '../hooks/useIsMobile'
 import type { MaintenanceEvent, TableViewPreferenceData } from '../types/models'
+import PageLoader from '../components/PageLoader'
 
 // The Maintenance page (route /maintenance-events): every service logged,
 // in service sessions or one at a time. Gated on the maintenance_events
 // preference, which seeds the view state once, on mount.
 export default function MaintenanceEvents() {
   const { data: preferenceData, isPending } = useTableViewPreference('maintenance_events')
-  if (isPending || !preferenceData) return <Loader />
+  if (isPending || !preferenceData) return <PageLoader />
   return <MaintenanceInner initialData={preferenceData.data} />
 }
 
@@ -110,7 +111,7 @@ function MaintenanceInner({ initialData }: { initialData: TableViewPreferenceDat
         </Alert>
       )}
 
-      {isPending && <Loader />}
+      {isPending && <PageLoader />}
 
       {isError && (
         <Alert color="red" title="Failed to load services">

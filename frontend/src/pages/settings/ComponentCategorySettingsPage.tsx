@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Box, Button, Loader, Stack, Text, TextInput } from '@mantine/core'
+import { Alert, Box, Button, Stack, Text, TextInput } from '@mantine/core'
 import { useCategoryServiceRequirements, useComponentCategorySettings, useComponents, useNotificationSetting } from '../../api/queries'
 import { useSaveComponentCategorySettings } from '../../api/mutations'
 import AppModal from '../../components/AppModal'
@@ -13,6 +13,7 @@ import { useAllCategories } from '../../hooks/useAllCategories'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { categoryLabel } from '../../constants'
 import type { ComponentCategorySetting } from '../../types/models'
+import PageLoader from '../../components/PageLoader'
 
 const TEMPLATE = 'minmax(200px, 1.3fr) 112px 112px 112px minmax(160px, 1.2fr) 36px'
 
@@ -79,7 +80,7 @@ export default function ComponentCategorySettingsPage() {
         }
       />
 
-      {isPending && <Loader />}
+      {isPending && <PageLoader />}
       {isError && (
         <Alert color="red" title="Failed to load category settings">
           {error.message}

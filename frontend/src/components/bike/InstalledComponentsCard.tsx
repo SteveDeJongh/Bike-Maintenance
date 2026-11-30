@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Alert, Box, Button, Group, Loader, Menu, Stack, Text } from '@mantine/core'
+import { Alert, Box, Button, Center, Group, Loader, Menu, Stack, Text } from '@mantine/core'
 import { IconPlus } from '@tabler/icons-react'
 import { useComponentAssignments, useComponentCategorySettings, useComponents, useTableViewPreference } from '../../api/queries'
 import { useCreateBikeComponentSlot } from '../../api/mutations'
@@ -108,7 +108,9 @@ export default function InstalledComponentsCard({ bike, onOpenAssignment }: Prop
         foldedSummary={installedFoldedSummary(rows)}
         storageKey={BIKE_SECTION_STORAGE_KEYS.installed}
       >
-        <Loader />
+        <Center>
+          <Loader />
+        </Center>
       </PageSection>
     )
   }

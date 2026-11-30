@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
-import { Alert, Loader, Stack } from '@mantine/core'
+import { Alert, Stack } from '@mantine/core'
 import { useStravaStatus, useUnmappedGear } from '../../api/queries'
 import { useStravaSyncRunner } from '../../hooks/useStravaSyncRunner'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -9,6 +9,7 @@ import StravaConnectionCard from '../../components/strava/StravaConnectionCard'
 import StravaTiles from '../../components/strava/StravaTiles'
 import StravaTabs, { type StravaTab } from '../../components/strava/StravaTabs'
 import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
+import PageLoader from '../../components/PageLoader'
 
 // Settings → Strava (/settings/strava; docs/strava.md, "Settings → Strava"):
 // the connection card, the four tiles, then the Gear and Rides tabs
@@ -46,7 +47,7 @@ export default function StravaPage() {
         </Alert>
       )}
 
-      {isPending && <Loader />}
+      {isPending && <PageLoader />}
 
       {isError && (
         <Alert color="red" title="Failed to load Strava status">

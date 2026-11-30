@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Anchor, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Anchor, Button, Center, Group, Loader, Paper, Stack, Text } from '@mantine/core'
 import { Link } from 'react-router-dom'
 import { useActivityFeed, useTableViewPreference } from '../../api/queries'
 import ActivityList from '../activity/ActivityList'
@@ -77,7 +77,11 @@ function BikeRidesList({ bikeId }: { bikeId: number }) {
         </Text>
       )}
 
-      {(isPending || feed.isPending) && <Loader />}
+      {(isPending || feed.isPending) && (
+        <Center>
+          <Loader />
+        </Center>
+      )}
       {feed.isError && (
         <Alert color="red" title="Failed to load rides">
           {feed.error.message}

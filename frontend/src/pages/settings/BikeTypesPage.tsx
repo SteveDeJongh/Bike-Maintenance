@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Alert, Box, Button, Loader, Stack } from '@mantine/core'
+import { Alert, Box, Button, Stack } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -22,6 +22,7 @@ import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
 import { useAllCategories } from '../../hooks/useAllCategories'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import type { BikeType } from '../../types/models'
+import PageLoader from '../../components/PageLoader'
 
 // Settings → Bike types (docs/frontend-ui.md, "Settings pages"): the list
 // of types beside an editor for the selected one, kept in ?type=<id>. On a
@@ -91,7 +92,7 @@ export default function BikeTypesPage() {
     return (
       <Stack>
         {header}
-        {isPending && <Loader />}
+        {isPending && <PageLoader />}
         {isError && (
           <Alert color="red" title="Failed to load bike types">
             {error.message}

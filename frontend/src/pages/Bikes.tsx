@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, Group, Loader, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text, Title } from '@mantine/core'
 import { useNavigate } from 'react-router-dom'
 import { useBikes, useBikeTypes, useTableViewPreference } from '../api/queries'
 import AddBikeCard from '../components/bikes/AddBikeCard'
@@ -14,6 +14,7 @@ import BikeFormModal from '../components/forms/BikeFormModal'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { BIKE_LIST_COLUMNS, BIKE_LIST_COLUMN_LABELS } from '../constants'
 import type { BikeWithStats, TableViewPreferenceData } from '../types/models'
+import PageLoader from '../components/PageLoader'
 
 const BIKE_LIST_FIELD_OPTIONS = BIKE_LIST_COLUMNS.map((column) => ({
   key: column,
@@ -45,7 +46,7 @@ export default function Bikes() {
         <Button onClick={() => setCreateOpened(true)}>+ Add bike</Button>
       </Group>
 
-      {(isPending || preferencePending) && <Loader />}
+      {(isPending || preferencePending) && <PageLoader />}
 
       {isError && (
         <Alert color="red" title="Failed to load bikes">

@@ -1,7 +1,8 @@
-import { Alert, Loader, Stack } from '@mantine/core'
+import { Alert, Stack } from '@mantine/core'
 import { useCurrentUser } from '../../api/queries'
 import SettingsPageHeader from '../../components/settings/SettingsPageHeader'
 import { DeleteAccountPanel, PasswordPanel, ProfilePanel, SignInMethodsPanel } from '../../components/settings/account/AccountPanels'
+import PageLoader from '../../components/PageLoader'
 
 // Settings → Account (docs/frontend-ui.md, "Settings pages"): Profile,
 // Password, Sign-in methods and Delete account, each its own panel. Every
@@ -13,7 +14,7 @@ export default function AccountPage() {
     <Stack maw={760}>
       <SettingsPageHeader section="account" />
 
-      {isPending && <Loader />}
+      {isPending && <PageLoader />}
       {isError && (
         <Alert color="red" title="Failed to load account">
           {error.message}

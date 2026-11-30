@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useParams, Link } from 'react-router-dom'
-import { Alert, Anchor, Box, Group, Loader, Stack, Text } from '@mantine/core'
+import { Alert, Anchor, Box, Group, Stack, Text } from '@mantine/core'
 import { ApiError } from '../api/client'
 import { useComponent } from '../api/queries'
 import ComponentIntervalsSection from '../components/component/ComponentIntervalsSection'
@@ -12,6 +12,7 @@ import MaintenanceAlertBanners from '../components/MaintenanceAlertBanners'
 import InstallOnBikeModal from '../components/installOnBike/InstallOnBikeModal'
 import { componentState } from '../utils/componentState'
 import { installationRowId } from '../components/component/componentPageModel'
+import PageLoader from '../components/PageLoader'
 
 // The component page (docs/frontend-ui.md, "Component page"): the one place
 // for a part's whole life -- header and actions, alert banners, lifetime
@@ -53,7 +54,7 @@ export default function ComponentDetail() {
     )
   }
 
-  if (isPending) return <Loader />
+  if (isPending) return <PageLoader />
 
   if (error) {
     return (

@@ -1,4 +1,4 @@
-import { Alert, Flex, Loader, Stack } from '@mantine/core'
+import { Alert, Flex, Stack } from '@mantine/core'
 import { useDashboard } from '../api/queries'
 import { useStravaSyncRunner } from '../hooks/useStravaSyncRunner'
 import DashboardHeader from '../components/dashboard/DashboardHeader'
@@ -7,13 +7,14 @@ import BikeCards from '../components/dashboard/BikeCards'
 import UpNext from '../components/dashboard/UpNext'
 import RecentRides from '../components/dashboard/RecentRides'
 import RecentService from '../components/dashboard/RecentService'
+import PageLoader from '../components/PageLoader'
 
 export default function Dashboard() {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
   const { data, isPending, isError, error } = useDashboard(tz)
   const { sync, syncing, failure, stillRunning } = useStravaSyncRunner({ full: false })
 
-  if (isPending) return <Loader />
+  if (isPending) return <PageLoader />
 
   if (isError) {
     return (

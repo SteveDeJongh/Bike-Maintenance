@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useActivityFeed, useBikes, useComponents, useTableViewPreference } from '../api/queries'
 import ServiceSessionViewModal from '../components/forms/ServiceSessionViewModal'
@@ -14,6 +14,7 @@ import ActivityList from '../components/activity/ActivityList'
 import AssignmentDetailModal from '../components/forms/AssignmentDetailModal'
 import EmptyState from '../components/activity/EmptyState'
 import type { ActivityItem, TableViewPreferenceData } from '../types/models'
+import PageLoader from '../components/PageLoader'
 
 type OpenedItem =
   | { kind: 'ride'; id: number }
@@ -28,7 +29,7 @@ export default function Activity() {
   const { data: preferenceData, isPending } = useTableViewPreference('activity_log')
   const { search } = useLocation()
 
-  if (isPending || !preferenceData) return <Loader />
+  if (isPending || !preferenceData) return <PageLoader />
 
   // A link in (?bike_id=&kinds=, activityUrl) sets the starting filters;
   // keyed on it so following another such link while here starts afresh.
@@ -115,7 +116,7 @@ function ActivityInner({ initialData, search }: { initialData: TableViewPreferen
         </Alert>
       )}
 
-      {isPending && <Loader />}
+      {isPending && <PageLoader />}
 
       {isError && (
         <Alert color="red" title="Failed to load activity">

@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Anchor, Loader, Stack, Text } from '@mantine/core'
+import { Alert, Anchor, Stack, Text } from '@mantine/core'
 import { ApiError } from '../api/client'
 import { useBike, useBikeTypes, useComponentCategorySettings } from '../api/queries'
 import { useComponentSetup, type ComponentSetupRow } from '../api/mutations'
@@ -30,6 +30,7 @@ import SetupRowItem from '../components/bikeSetup/SetupRowItem'
 import AlreadyTrackedRow from '../components/bikeSetup/AlreadyTrackedRow'
 import { MOBILE_TAP_TARGET_STYLE } from '../utils/touchTarget'
 import { useIsMobile } from '../hooks/useIsMobile'
+import PageLoader from '../components/PageLoader'
 
 export default function BikeSetup() {
   const { id } = useParams<{ id: string }>()
@@ -51,7 +52,7 @@ export default function BikeSetup() {
     )
   }
 
-  if (bikePending || bikeTypesPending || settingsPending) return <Loader />
+  if (bikePending || bikeTypesPending || settingsPending) return <PageLoader />
 
   if (bikeError) {
     return (

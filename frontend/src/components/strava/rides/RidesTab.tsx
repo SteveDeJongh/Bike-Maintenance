@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Button, Checkbox, Loader, Stack, Text } from '@mantine/core'
+import { Alert, Button, Checkbox, Stack, Text } from '@mantine/core'
 import DataList from '../../datalist/DataList'
 import { dataListMinWidth, dataListTemplate, fieldMinWidth } from '../../datalist/dataListModel'
 import RideDetailModal from '../../ride/RideDetailModal'
@@ -30,6 +30,7 @@ import {
   type RideStatusFilter,
 } from './ridesTabModel'
 import type { TableViewPreferenceData } from '../../../types/models'
+import PageLoader from '../../PageLoader'
 
 type FullSyncControls = ReturnType<typeof useStravaSyncRunner>
 
@@ -44,7 +45,7 @@ const MAIN_WIDTH = 220
 // a second poller for the same action.
 export default function RidesTab({ fullSync }: { fullSync: FullSyncControls }) {
   const { data: preferenceData, isPending } = useTableViewPreference('strava_rides')
-  if (isPending || !preferenceData) return <Loader />
+  if (isPending || !preferenceData) return <PageLoader />
   return <RidesTabInner initialData={preferenceData.data} fullSync={fullSync} />
 }
 
@@ -201,7 +202,7 @@ function RidesTabInner({ initialData, fullSync }: { initialData: TableViewPrefer
 
       {!phone && selectionBar}
 
-      {isPending && <Loader />}
+      {isPending && <PageLoader />}
       {isError && (
         <Alert color="red" title="Failed to load rides">
           {error.message}

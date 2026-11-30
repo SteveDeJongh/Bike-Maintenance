@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ActionIcon, Alert, Box, Button, Group, Loader, Stack, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Alert, Box, Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import { IconPencil, IconSearch, IconTool } from '@tabler/icons-react'
 import { useServiceTypes } from '../../api/queries'
 import DataList from '../../components/datalist/DataList'
@@ -14,6 +14,7 @@ import { useAllCategories } from '../../hooks/useAllCategories'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { MOBILE_TAP_TARGET_STYLE } from '../../utils/touchTarget'
 import type { ServiceType } from '../../types/models'
+import PageLoader from '../../components/PageLoader'
 
 const TEMPLATE = '32px minmax(160px, 1fr) minmax(200px, 1.4fr) minmax(150px, auto) 36px'
 
@@ -117,7 +118,7 @@ export default function ServiceTypesPage() {
         )}
       </Group>
 
-      {isPending && <Loader />}
+      {isPending && <PageLoader />}
       {isError && (
         <Alert color="red" title="Failed to load service types">
           {error.message}

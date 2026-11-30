@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Alert, Anchor, Loader, Stack, Text } from '@mantine/core'
+import { Alert, Anchor, Stack, Text } from '@mantine/core'
 import { ApiError } from '../api/client'
 import { useBike } from '../api/queries'
 import BikeOverviewRow from '../components/bike/BikeOverviewRow'
@@ -12,6 +12,7 @@ import InstalledComponentsCard from '../components/bike/InstalledComponentsCard'
 import AssignmentDetailModal from '../components/forms/AssignmentDetailModal'
 import BatchServiceModal from '../components/forms/BatchServiceModal'
 import MaintenanceAlertBanners from '../components/MaintenanceAlertBanners'
+import PageLoader from '../components/PageLoader'
 
 // The bike page (docs/frontend-ui.md, "Bike page"): header, stat tiles,
 // banners, Up next and rotation, then three PageSections -- installed
@@ -37,7 +38,7 @@ export default function BikeDetail() {
     )
   }
 
-  if (isPending) return <Loader />
+  if (isPending) return <PageLoader />
 
   if (error) {
     return (

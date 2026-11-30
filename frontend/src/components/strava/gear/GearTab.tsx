@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Button, Loader, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Button, Paper, Stack, Text } from '@mantine/core'
 import DataList, { DataListBand } from '../../datalist/DataList'
 import { useIgnoredGear, useMappedGear, useUnmappedGear } from '../../../api/queries'
 import { useIsMobile } from '../../../hooks/useIsMobile'
@@ -8,6 +8,7 @@ import { BandHint, BandTitle } from './GearParts'
 import UndecidedGearRow from './UndecidedGearRow'
 import LinkedGearRow, { LinkedGearHeader } from './LinkedGearRow'
 import IgnoredGearRow from './IgnoredGearRow'
+import PageLoader from '../../PageLoader'
 
 // The Gear tab (docs/strava.md, "Settings → Strava"): one panel of three
 // bands -- Needs a decision, Linked to a bike, and Not tracked (collapsed,
@@ -20,7 +21,7 @@ export default function GearTab() {
   const ignored = useIgnoredGear()
   const [showIgnored, setShowIgnored] = useState(false)
 
-  if (unmapped.isPending || mapped.isPending || ignored.isPending) return <Loader />
+  if (unmapped.isPending || mapped.isPending || ignored.isPending) return <PageLoader />
   const failed = [unmapped, mapped, ignored].find((query) => query.isError)
   if (failed?.error) {
     return (
