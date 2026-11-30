@@ -503,6 +503,12 @@ export interface ComponentServiceRequirement {
   calendar_amount: number | null
   calendar_unit: CalendarUnit | null
   ride_filter: RideFilter | null
+  // Linked rows only: this dimension is off for this component whatever the
+  // template says (null on a value column means "inherit", never "off").
+  // Always false on a custom row.
+  distance_off: boolean
+  moving_time_off: boolean
+  calendar_off: boolean
   enabled: boolean
   satisfiers: ServiceRequirementSatisfier[]
   effective: EffectiveServiceRequirement
@@ -527,6 +533,12 @@ export interface ComponentServiceRequirementWithStatus {
   id: number
   category_service_requirement_id: number | null
   enabled: boolean
+  // A linked row that differs from its template: an override value or a
+  // dimension turned off (the *_off flags). Always false for a custom row.
+  overridden: boolean
+  distance_off: boolean
+  moving_time_off: boolean
+  calendar_off: boolean
   requirement_name: string
   distance_meters: number | null
   moving_time_seconds: number | null

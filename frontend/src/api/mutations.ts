@@ -634,7 +634,9 @@ export function useUpdateTableViewPreference(tableKey: string) {
 // hooks below.
 
 export type CategoryServiceRequirementPayload = Omit<CategoryServiceRequirement, 'id' | 'user_id' | 'satisfiers'>
-export type ComponentServiceRequirementPayload = Omit<ComponentServiceRequirement, 'id' | 'satisfiers' | 'effective'>
+type OffFlag = 'distance_off' | 'moving_time_off' | 'calendar_off'
+export type ComponentServiceRequirementPayload = Omit<ComponentServiceRequirement, 'id' | 'satisfiers' | 'effective' | OffFlag> &
+  Partial<Pick<ComponentServiceRequirement, OffFlag>>
 
 export interface SatisfierInput {
   service_type_id: number

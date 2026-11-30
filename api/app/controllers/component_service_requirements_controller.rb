@@ -123,6 +123,7 @@ class ComponentServiceRequirementsController < ApplicationController
       params.require(:component_service_requirement).permit(
         :component_id, :category_service_requirement_id, :name,
         :distance_meters, :moving_time_seconds, :calendar_amount, :calendar_unit, :ride_filter, :enabled,
+        :distance_off, :moving_time_off, :calendar_off,
       )
     end
 

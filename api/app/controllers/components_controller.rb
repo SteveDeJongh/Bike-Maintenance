@@ -152,7 +152,8 @@ class ComponentsController < ApplicationController
       requirement = status.component_service_requirement
       effective = requirement.effective
 
-      requirement.as_json(only: %i[ id category_service_requirement_id enabled ]).merge(
+      requirement.as_json(only: %i[ id category_service_requirement_id enabled distance_off moving_time_off calendar_off ]).merge(
+        overridden: requirement.overridden?,
         requirement_name: effective[:name],
         distance_meters: effective[:distance_meters],
         moving_time_seconds: effective[:moving_time_seconds],

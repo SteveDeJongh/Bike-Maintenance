@@ -194,6 +194,22 @@ ride-filtered counting.
   - Dismiss until next sync;
   - Delete.
 
+  **The Edit … override modal** (linked rows; the override model itself is in
+  "The override model for linked requirements" in `docs/data-model.md`). The
+  form starts from the **effective** values, what's actually in force, so the
+  Di2 battery's default opens as 1000 km and 6 months, not blank. On save,
+  `buildOverridePayload(form, template)` (`forms/editOverrideModel.ts`) maps each
+  dimension: blank where the template has it → `*_off: true`, value `null`; blank
+  where it doesn't → `null`, flag off; same as the template → `null` (keeps
+  inheriting, so later template edits still flow through); different → that
+  value. The ride filter follows the same "same as template → `null`" rule. With
+  no template (deleted), every blank is `null` with its flag off. Under each
+  blanked field the template has, a dimmed "Off for this component (default:
+  1,000 km)" (`offHints`) says what saving will do. "Reset to default" sends
+  every override `null` and every flag `false`. The row's rule text reads the
+  effective values, so a dimension that's off simply drops out, and a linked row
+  with any override or flag shows an outline "Overridden" badge beside its name.
+
   The installation modal (`AssignmentDetailModal`) only *shows* a current
   installation's enabled intervals, read-only, and links to the component page.
 - **`BatchServiceModal`** (see "Batch service logging" below): rows are one per

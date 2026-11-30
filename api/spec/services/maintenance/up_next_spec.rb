@@ -42,4 +42,22 @@ RSpec.describe Maintenance::UpNext do
     expect(up_next.upcoming(bike_id: bike.id).map { |item| item[:component_label] }).to eq([ "Mine" ])
     expect(up_next.upcoming.map { |item| item[:component_label] }).to contain_exactly("Mine", "Theirs")
   end
+
+  it "ignores a dimension a linked row has turned off" do
+    template = create(:category_service_requirement, user: user, category: "di2_battery",
+      distance_meters: 1_000, calendar_amount: 5, calendar_unit: "year")
+    battery = create(:component, user: user, category: "di2_battery", label: "Di2 battery")
+    linked = battery.component_service_requirements.find_by!(category_service_requirement: template)
+    create(:component_assignment, component: battery, bike: bike, started_at: 1.month.ago)
+    create(:strava_activity, user: user, bike: bike, moved_at: 1.day.ago, distance_meters: 50_000)
+
+    expect(up_next.attention.map { |item| item[:component_label] }).to eq([ "Di2 battery" ])
+
+    linked.update!(distance_off: true)
+    service = up_next
+    expect(service.attention).to eq([])
+    item = service.upcoming.find { |entry| entry[:requirement_id] == linked.id }
+    expect(item[:effective_distance_meters]).to be_nil
+    expect(item[:driving_dimension]).to eq(:days)
+  end
 end

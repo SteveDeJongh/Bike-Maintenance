@@ -278,7 +278,9 @@
   moving_time_seconds/calendar_amount/calendar_unit/ride_filter (all nullable — on a
   linked row these are per-component *overrides* of the template, `nil` meaning
   "inherit"; on a custom row they're its own real values, same at-least-one-threshold
-  rule as a template), enabled (boolean, default `true`) — unique per `(component_id,
+  rule as a template), distance_off/moving_time_off/calendar_off (booleans, default
+  `false` — see "The override model for linked requirements" below), enabled
+  (boolean, default `true`) — unique per `(component_id,
   category_service_requirement_id)` where linked, and per `(component_id,
   lower(name))` where custom (two independent partial unique indexes, not one
   constraint, since the two row kinds share no field to collide on). What actually
@@ -298,6 +300,27 @@
   — this is also how a previously-removed default gets added back, since there is no
   removal history: "never had it" and "had it and removed it" are treated
   identically, both simply available to add.
+- **The override model for linked requirements.** Each dimension
+  (distance, moving time, calendar) of a linked `ComponentServiceRequirement`
+  resolves in order: its `*_off` flag set → the dimension is **off for this
+  component** (`effective_*` returns `nil`, whatever the template says, now or
+  after a later template edit); else its own override column; else the
+  template's. `nil` on an override column always means "inherit", never "off" —
+  that's why the flags exist. A dimension that's off also has no satisfier
+  allowance in `#effective[:satisfiers]`, even if the template's satisfier sets
+  one explicitly, so it can't come back through a satisfier. "Reset to default"
+  is every override `nil` *and* every flag `false`. `ride_filter` has no flag:
+  `nil` inherits, a value overrides. Validations: a flag and a value for the
+  same dimension can't both be set; a linked row must keep at least one
+  effective dimension, the template's included ("Can't turn off every
+  dimension — disable the interval instead"); custom rows reject the flags
+  (blanking a custom field already removes that dimension). This check runs only
+  when the row is saved. A later template edit can still leave a row with no
+  effective dimension (it turned off distance and the template then drops its
+  calendar). Status then reads `ok` with no driving dimension, which is harmless
+  and rare. `#overridden?` is true for a linked row with any override value or
+  flag; the component page's payload sends it as `overridden` along with the
+  three flags.
 - `ServiceRequirementSatisfier`: owner (polymorphic — a `CategoryServiceRequirement`
   template, or an **unlinked** `ComponentServiceRequirement`; never a linked row,
   which has none of its own), service_type_id, position (integer — position 1 is the

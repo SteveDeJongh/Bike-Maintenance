@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -106,6 +106,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_27_120000) do
     t.integer "calendar_amount"
     t.string "calendar_unit"
     t.string "ride_filter"
+    t.boolean "distance_off", default: false, null: false
+    t.boolean "moving_time_off", default: false, null: false
+    t.boolean "calendar_off", default: false, null: false
     t.index "component_id, lower((name)::text)", name: "index_csr_on_component_and_lower_name_custom", unique: true, where: "(category_service_requirement_id IS NULL)"
     t.index ["category_service_requirement_id"], name: "idx_on_category_service_requirement_id_ed6c3c845b"
     t.index ["component_id", "category_service_requirement_id"], name: "index_csr_on_component_and_requirement_linked", unique: true, where: "(category_service_requirement_id IS NOT NULL)"

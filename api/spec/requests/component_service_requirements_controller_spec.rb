@@ -131,6 +131,73 @@ RSpec.describe "ComponentServiceRequirements", type: :request do
     end
   end
 
+  describe "PATCH with per-dimension off flags" do
+    let(:template) do
+      create(:category_service_requirement, user: current_user, category: "di2_battery",
+        distance_meters: 1_000_000, calendar_amount: 6, calendar_unit: "month")
+    end
+    let(:component) { create(:component, user: current_user, category: template.category) }
+    let(:linked) { component.component_service_requirements.find_by!(category_service_requirement: template) }
+
+    def patch_linked(attrs)
+      patch "/component_service_requirements/#{linked.id}", params: { component_service_requirement: attrs }, as: :json
+    end
+
+    it "turns distance off and adds hours on a linked row" do
+      patch_linked(distance_off: true, distance_meters: nil, moving_time_seconds: 36_000)
+
+      expect(response).to have_http_status(:ok)
+      body = JSON.parse(response.body)
+      expect(body["distance_off"]).to be true
+      expect(body["effective"]).to include("distance_meters" => nil, "moving_time_seconds" => 36_000,
+        "calendar_amount" => 6, "calendar_unit" => "month")
+
+      get "/components/#{component.id}"
+      row = JSON.parse(response.body)["service_requirements"].find { |r| r["id"] == linked.id }
+      expect(row).to include("distance_meters" => nil, "moving_time_seconds" => 36_000, "distance_off" => true, "overridden" => true)
+    end
+
+    it "rejects turning off every dimension" do
+      patch_linked(distance_off: true, calendar_off: true)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body)["base"]).to include(a_string_matching(/disable the interval instead/))
+      expect(linked.reload.distance_off).to be false
+    end
+
+    it "rejects a flag and a value for the same dimension" do
+      patch_linked(distance_off: true, distance_meters: 800_000)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(JSON.parse(response.body)["distance_off"]).to be_present
+    end
+
+    it "reset clears the flags and gets the template back" do
+      linked.update!(distance_off: true, moving_time_seconds: 36_000)
+
+      patch_linked(distance_meters: nil, moving_time_seconds: nil, calendar_amount: nil, calendar_unit: nil, ride_filter: nil,
+        distance_off: false, moving_time_off: false, calendar_off: false)
+
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)["effective"]).to include("distance_meters" => 1_000_000, "moving_time_seconds" => nil)
+      get "/components/#{component.id}"
+      row = JSON.parse(response.body)["service_requirements"].find { |r| r["id"] == linked.id }
+      expect(row["overridden"]).to be false
+    end
+
+    it "404s and changes nothing when the row belongs to another user" do
+      other_template = create(:category_service_requirement, category: "di2_battery",
+        distance_meters: 1_000_000, calendar_amount: 6, calendar_unit: "month")
+      other_component = create(:component, user: other_template.user, category: "di2_battery")
+      other = other_component.component_service_requirements.find_by!(category_service_requirement: other_template)
+
+      patch "/component_service_requirements/#{other.id}", params: { component_service_requirement: { distance_off: true } }, as: :json
+
+      expect(response).to have_http_status(:not_found)
+      expect(other.reload.distance_off).to be false
+    end
+  end
+
   describe "DELETE /component_service_requirements/:id" do
     it "removes the row and its own satisfiers (custom, lone satisfier)" do
       component = create(:component, user: current_user)

@@ -242,6 +242,11 @@ function IntervalRow({
               Custom
             </Badge>
           )}
+          {isLinked && requirement.overridden && (
+            <Badge size="xs" color="gray" variant="outline">
+              Overridden
+            </Badge>
+          )}
         </Group>
         <Text size="xs" c="dimmed">
           {requirementRuleText(requirement)}
