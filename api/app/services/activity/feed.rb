@@ -99,10 +99,10 @@ module Activity
       @page = [ page.to_i, 1 ].max
       @per_page = per_page.present? ? per_page.to_i.clamp(1, MAX_PER_PAGE) : DEFAULT_PER_PAGE
 
-      zone = (tz.present? && ActiveSupport::TimeZone[tz]) || Time.zone
-      @zone = zone
-      @from_time = from.present? ? Date.parse(from).in_time_zone(zone).beginning_of_day.utc : nil
-      @to_time = to.present? ? Date.parse(to).in_time_zone(zone).end_of_day.utc : nil
+      range = DateRange.parse(from: from, to: to, tz: tz)
+      @zone = range.zone
+      @from_time = range.from_time
+      @to_time = range.to_time
       # An instant, not a day: only entries strictly before it (the Log
       # service modal's "last ride before this"). Unparseable means unset.
       @before_time = parse_instant(before)
@@ -216,29 +216,13 @@ module Activity
       end
     end
 
+    # The same rides as ride_meta_scope (Activity::RideScope), projected
+    # into the union's columns.
     def ride_select
-      conditions = [ "sa.user_id = #{user.id.to_i}" ]
-      conditions << "sa.bike_id = #{bike_id.to_i}" if bike_id
-      conditions << "sa.name ILIKE #{quote("%#{q}%")}" if q
-      conditions << component_id_ride_exists_sql if component_id
-      conditions.concat(date_conditions("sa.moved_at"))
-
-      <<~SQL
-        SELECT sa.moved_at AS occurred_at, 'ride' AS kind, #{SOURCE_KIND_RANK['ride']} AS kind_rank, sa.id AS source_id, sa.bike_id AS bike_id
-        FROM strava_activities sa
-        WHERE #{conditions.join(' AND ')}
-      SQL
-    end
-
-    def component_id_ride_exists_sql
-      <<~SQL.squish
-        EXISTS (
-          SELECT 1 FROM component_assignments ca
-          WHERE ca.bike_id = sa.bike_id AND ca.component_id = #{component_id.to_i}
-            AND sa.moved_at >= ca.started_at AND (ca.ended_at IS NULL OR sa.moved_at < ca.ended_at)
-            AND #{Maintenance::RideContextSql.predicate(assignment_alias: 'ca', activity_alias: 'sa')}
-        )
-      SQL
+      ride_meta_scope.select(
+        "strava_activities.moved_at AS occurred_at, 'ride' AS kind, #{SOURCE_KIND_RANK['ride']} AS kind_rank, " \
+        "strava_activities.id AS source_id, strava_activities.bike_id AS bike_id",
+      ).to_sql
     end
 
     def service_session_select
@@ -491,33 +475,26 @@ module Activity
     # in @zone that this page's rows touch. Each week's totals cover the
     # whole week under the current filters -- kinds included, an unselected
     # kind reporting nil -- not just the loaded rows, so a week split across
-    # two pages gets the same totals from both. Local week boundaries come
-    # from Ruby's zone data and are bucketed in SQL with width_bucket (never
-    # AT TIME ZONE -- see CLAUDE.md), the same idiom as
-    # Dashboard::Summary#daily_distances.
+    # two pages gets the same totals from both. Weeks come from
+    # Activity::TimeBuckets (Ruby zone boundaries, width_bucket in SQL), the
+    # same helper the Activity chart uses.
     def week_totals(rows)
       return {} if rows.empty?
 
-      times = rows.map { |row| row_time(row["occurred_at"]) }
-      week_starts = times.map { |time| time.in_time_zone(@zone).beginning_of_week(:monday) }.uniq.sort
-      boundaries = []
-      week = week_starts.first
-      while week <= week_starts.last
-        boundaries << week
-        week = (week + 1.week).in_time_zone(@zone).beginning_of_week(:monday)
-      end
-      boundaries << week
-      span = boundaries.first.utc...boundaries.last.utc
+      dates = rows.map { |row| row_time(row["occurred_at"]).in_time_zone(@zone).to_date }
+      week_starts = dates.map { |date| TimeBuckets.floor(:week, date) }.uniq.sort
+      buckets = TimeBuckets.new(zone: @zone, unit: :week, first: dates.min, last: dates.max)
+      span = buckets.span
 
-      rides = ride_week_totals(boundaries, span)
-      service = @kind_groups.include?("service") ? count_by_week(KIND_GROUPS["service"], boundaries, span) : nil
-      setup = @kind_groups.include?("setup") ? setup_count_by_week(boundaries, span) : nil
+      rides = ride_week_totals(buckets, span)
+      service = @kind_groups.include?("service") ? count_by_week(KIND_GROUPS["service"], buckets, span) : nil
+      setup = @kind_groups.include?("setup") ? setup_count_by_week(buckets, span) : nil
 
       week_starts.to_h do |start|
-        bucket = boundaries.index(start) + 1
+        bucket = buckets.index_of(start)
         ride = rides && (rides[bucket] || { count: 0, distance: 0, moving_time: 0, elevation: 0.0 })
         [
-          start.to_date.iso8601,
+          start.iso8601,
           {
             ride_count: ride && ride[:count],
             distance_meters: ride && ride[:distance],
@@ -534,14 +511,10 @@ module Activity
       value.is_a?(Time) ? value : ActiveSupport::TimeZone["UTC"].parse(value.to_s)
     end
 
-    def bucket_sql(column, boundaries)
-      ActiveRecord::Base.sanitize_sql_array([ "width_bucket(#{column}, ARRAY[?]::timestamp[])", boundaries.map(&:utc) ])
-    end
-
-    def ride_week_totals(boundaries, span)
+    def ride_week_totals(buckets, span)
       return nil unless @kind_groups.include?("ride")
 
-      bucket = bucket_sql("moved_at", boundaries)
+      bucket = buckets.sql("strava_activities.moved_at")
       ride_meta_scope.where(moved_at: span).group(Arel.sql(bucket)).pluck(
         Arel.sql(bucket), Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(distance_meters), 0)"),
         Arel.sql("COALESCE(SUM(moving_time), 0)"), Arel.sql("COALESCE(SUM(total_elevation_gain), 0)"),
@@ -552,7 +525,7 @@ module Activity
 
     # { bucket => count } over the same per-kind sub-selects the union uses,
     # so every filter applies exactly as it does to the list.
-    def count_by_week(source_kinds, boundaries, span, extra_where: nil)
+    def count_by_week(source_kinds, buckets, span, extra_where: nil)
       source_kinds.each_with_object(Hash.new(0)) do |kind, totals|
         sql = subselect_sql(kind)
         next unless sql
@@ -560,7 +533,7 @@ module Activity
         conditions = [ "t.occurred_at >= #{quote(span.begin)}", "t.occurred_at < #{quote(span.end)}" ]
         conditions << extra_where if extra_where
         grouped = ActiveRecord::Base.connection.exec_query(<<~SQL)
-          SELECT #{bucket_sql('t.occurred_at', boundaries)} AS bucket, COUNT(*) AS count
+          SELECT #{buckets.sql('t.occurred_at')} AS bucket, COUNT(*) AS count
           FROM (#{sql}) t
           WHERE #{conditions.join(' AND ')}
           GROUP BY bucket
@@ -573,10 +546,10 @@ module Activity
     # each removal that merges into a "replaced" row -- an install (that
     # itself passes the filters) in the same slot starting within
     # MERGE_TOLERANCE after it, the same rule as merge_setup_changes!.
-    def setup_count_by_week(boundaries, span)
-      raw = count_by_week(KIND_GROUPS["setup"], boundaries, span)
+    def setup_count_by_week(buckets, span)
+      raw = count_by_week(KIND_GROUPS["setup"], buckets, span)
       installed_sql = subselect_sql("setup_installed")
-      merged = count_by_week([ "setup_removed" ], boundaries, span, extra_where: <<~SQL.squish)
+      merged = count_by_week([ "setup_removed" ], buckets, span, extra_where: <<~SQL.squish)
         EXISTS (
           SELECT 1 FROM (#{installed_sql}) i
           JOIN component_assignments ins ON ins.id = i.source_id
@@ -608,24 +581,11 @@ module Activity
       }
     end
 
+    # The rides behind ride_totals, the week bands' ride totals, metric
+    # sorts and the list's ride rows -- and the Activity chart's.
     def ride_meta_scope
-      scope = user.strava_activities
-      scope = scope.where(bike_id: bike_id) if bike_id
-      scope = scope.where("name ILIKE ?", "%#{q}%") if q
-      scope = scope.where(moved_at: from_time..) if from_time && !to_time
-      scope = scope.where(moved_at: ..to_time) if to_time && !from_time
-      scope = scope.where(moved_at: from_time..to_time) if from_time && to_time
-      scope = scope.where(moved_at: ...before_time) if before_time
-      if component_id
-        scope = scope.where(
-          "EXISTS (SELECT 1 FROM component_assignments ca WHERE ca.bike_id = strava_activities.bike_id " \
-          "AND ca.component_id = ? AND strava_activities.moved_at >= ca.started_at " \
-          "AND (ca.ended_at IS NULL OR strava_activities.moved_at < ca.ended_at) " \
-          "AND #{Maintenance::RideContextSql.predicate(assignment_alias: 'ca', activity_alias: 'strava_activities')})",
-          component_id,
-        )
-      end
-      scope
+      RideScope.call(user, bike_id: bike_id, component_id: component_id, q: q,
+        from_time: from_time, to_time: to_time, before_time: before_time)
     end
 
     # Counts the raw entries behind each UI kind, under every filter except

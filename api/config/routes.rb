@@ -40,6 +40,7 @@ Rails.application.routes.draw do
     collection { post :dismiss_all }
   end
   get   "activity",              to: "activity#index"
+  get   "activity/chart",        to: "activity#chart"
   get   "dashboard",             to: "dashboard#index"
   get   "maintenance_alerts",    to: "maintenance_alerts#index"
   get   "notification_settings", to: "notification_settings#show"

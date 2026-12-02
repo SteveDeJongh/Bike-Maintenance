@@ -22,4 +22,22 @@ class ActivityController < ApplicationController
   rescue Activity::Feed::InvalidSortError => e
     render json: { base: [ e.message ] }, status: :unprocessable_content
   end
+
+  # GET /activity/chart -- the Activity page's chart (Activity::Chart): the
+  # feed's filter params plus bucket and split.
+  def chart
+    render json: Activity::Chart.call(
+      current_user,
+      bike_id: params[:bike_id],
+      component_id: params[:component_id],
+      q: params[:q],
+      from: params[:from],
+      to: params[:to],
+      tz: params[:tz],
+      bucket: params[:bucket],
+      split: params[:split],
+    )
+  rescue Activity::Chart::InvalidParams => e
+    render json: { base: [ e.message ] }, status: :unprocessable_content
+  end
 end
