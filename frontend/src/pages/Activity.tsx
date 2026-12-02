@@ -32,7 +32,7 @@ export default function Activity() {
 
   if (isPending || !preferenceData) return <PageLoader />
 
-  // A link in (?bike_id=&kinds=, activityUrl) sets the starting filters;
+  // A link in (?bike_id=&kinds=&from=&to=, activityUrl) sets the starting filters;
   // keyed on it so following another such link while here starts afresh.
   return <ActivityInner key={search} initialData={preferenceData.data} search={search} />
 }

@@ -22,8 +22,9 @@ function isActivityUiKind(value: string): value is ActivityUiKind {
 // All of Activity's filter, sort, grouping and field state and the derived
 // query params -- what the page (the feed query, the list) and the toolbar
 // need.
-// `fromUrl` (activityUrl's ?bike_id=&kinds=) only sets starting values: a
-// link's kinds are saved only if a pill is then toggled.
+// `fromUrl` (activityUrl's ?bike_id=&kinds=&from=&to=) only sets starting
+// values: a link's kinds are saved only if a pill is then toggled, and its
+// dates start a custom range.
 export function useActivityFilters(initialData: TableViewPreferenceData, fromUrl: ActivityUrlFilters = {}) {
   const [kinds, setKinds] = useState<ActivityUiKind[]>(() => {
     if (fromUrl.kinds) return fromUrl.kinds
@@ -32,8 +33,10 @@ export function useActivityFilters(initialData: TableViewPreferenceData, fromUrl
   })
   const [bikeId, setBikeId] = useState<number | undefined>(fromUrl.bikeId)
   const [componentId, setComponentId] = useState<number | undefined>(undefined)
-  const [datePreset, setDatePreset] = useState<DatePreset | null>(null)
-  const [customRange, setCustomRange] = useState<[string | null, string | null]>([null, null])
+  const [datePreset, setDatePreset] = useState<DatePreset | null>(fromUrl.from && fromUrl.to ? 'custom' : null)
+  const [customRange, setCustomRange] = useState<[string | null, string | null]>(() =>
+    fromUrl.from && fromUrl.to ? [fromUrl.from, fromUrl.to] : [null, null],
+  )
   const [qInput, setQInput] = useState('')
   const [q] = useDebouncedValue(qInput, 300)
   const [groupBy, setGroupByState] = useState<GroupBy>(() => readActivityView(initialData).groupBy)
