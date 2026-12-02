@@ -32,6 +32,8 @@ export const INVALIDATION_GROUPS = {
   // Ride lists -- the Strava Rides tab, and the activity feed behind the
   // Activity page and each bike's Rides section -- and the ride details
   // modal (GET /strava/rides/:id), which also reads wear (serviceStatus).
+  // ['activity'] also covers the Activity chart (['activity', 'chart', ...])
+  // and the last-ride lookup, so this group and history refresh them too.
   rides: [['strava_rides'], ['activity'], ['ride_detail']],
   // Category templates and per-component service requirement config --
   // plus service types: adding/switching a satisfier can auto-tag its type

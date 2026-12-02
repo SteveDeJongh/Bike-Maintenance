@@ -73,7 +73,13 @@ export default function ActivityChartCard({
           <Text size="xs" c="dimmed">
             {chartTitle(measure, split)}: chart hidden
           </Text>
-          <Button size="compact-xs" variant="subtle" leftSection={<IconChartBar size={14} />} onClick={toggleHidden}>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            leftSection={<IconChartBar size={14} />}
+            onClick={toggleHidden}
+            style={isMobile ? MOBILE_TAP_TARGET_STYLE : undefined}
+          >
             Show chart
           </Button>
         </Group>
@@ -83,35 +89,48 @@ export default function ActivityChartCard({
 
   const legend = data ? legendItems(data.series, split, filters.bikeId, colorOf) : null
   const tap = isMobile ? MOBILE_TAP_TARGET_STYLE : undefined
+  const controls = (
+    <ActivityChartControls
+      measure={measure}
+      split={split}
+      bucket={data?.bucket ?? null}
+      disabled={data ? disabledBuckets(data.from, data.to) : []}
+      onMeasure={onMeasure}
+      onSplit={onSplit}
+      onBucket={(unit) => setBucketChoice({ unit, from: filters.from, to: filters.to })}
+      fullWidth={isMobile}
+    />
+  )
+  const hideButton = (
+    <Button size="compact-xs" variant="subtle" color="gray" onClick={toggleHidden} style={tap}>
+      Hide
+    </Button>
+  )
 
   return (
     <Paper withBorder radius="md" px={isMobile ? 'sm' : 'md'} py="sm">
       <Stack gap="xs">
-        <Group justify="space-between" align="flex-start" gap="xs" wrap="wrap">
+        {/* On a phone, Hide sits beside the title and the switches take
+            a full line each underneath; from sm up they share one row. */}
+        <Group justify="space-between" align="flex-start" gap="xs" wrap={isMobile ? 'nowrap' : 'wrap'}>
           <Box miw={0}>
             <Text fw={600} size="sm">
               {chartTitle(measure, split)}
             </Text>
             <Text size="xs" c="dimmed">
-              {data ? chartSubtitle(data, measure) : ' '}
+              {data ? chartSubtitle(data, measure) : '\u00a0'}
             </Text>
           </Box>
-          <Group gap="xs" wrap="wrap" w={isMobile ? '100%' : undefined}>
-            <ActivityChartControls
-              measure={measure}
-              split={split}
-              bucket={data?.bucket ?? null}
-              disabled={data ? disabledBuckets(data.from, data.to) : []}
-              onMeasure={onMeasure}
-              onSplit={onSplit}
-              onBucket={(unit) => setBucketChoice({ unit, from: filters.from, to: filters.to })}
-              fullWidth={isMobile}
-            />
-            <Button size="compact-xs" variant="subtle" color="gray" onClick={toggleHidden}>
-              Hide
-            </Button>
-          </Group>
+          {isMobile ? (
+            hideButton
+          ) : (
+            <Group gap="xs" wrap="wrap">
+              {controls}
+              {hideButton}
+            </Group>
+          )}
         </Group>
+        {isMobile && <Stack gap={6}>{controls}</Stack>}
 
         {data ? (
           <Box style={{ opacity: isPlaceholderData ? 0.6 : 1, transition: 'opacity 150ms' }}>
