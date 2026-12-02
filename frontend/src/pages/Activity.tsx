@@ -11,6 +11,7 @@ import ActivitySummaryTiles from '../components/activity/ActivitySummaryTiles'
 import ActivityViewSheet from '../components/activity/ActivityViewSheet'
 import { ACTIVITY_FIELD_LABELS } from '../components/activity/activityFields'
 import ActivityList from '../components/activity/ActivityList'
+import ActivityChartCard from '../components/activity/chart/ActivityChartCard'
 import AssignmentDetailModal from '../components/forms/AssignmentDetailModal'
 import EmptyState from '../components/activity/EmptyState'
 import type { ActivityItem, TableViewPreferenceData } from '../types/models'
@@ -102,6 +103,13 @@ function ActivityInner({ initialData, search }: { initialData: TableViewPreferen
         bikesList={bikesList}
         componentsList={componentsList}
         onOpenView={() => setViewSheetOpened(true)}
+      />
+
+      <ActivityChartCard
+        filters={{ bikeId, componentId, q: q || undefined, from, to, tz }}
+        measure="distance"
+        split="bike"
+        onBikeFilter={filters.setBikeId}
       />
 
       {ridesOnly && filters.sortColumn !== 'occurred_at' && (

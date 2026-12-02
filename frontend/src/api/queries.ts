@@ -1,7 +1,10 @@
-import { useInfiniteQuery, useQuery, type Query, type QueryKey } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery, type Query, type QueryKey } from '@tanstack/react-query'
 import { apiGet } from './client'
 import type {
+  ActivityChartResponse,
+  ActivityChartSplit,
   ActivityFeedResponse,
+  ChartBucketUnit,
   MaintenanceLogResponse,
   ActivityUiKind,
   BikeDetail,
@@ -355,6 +358,42 @@ export function useActivityFeed(filters: ActivityFeedFilters) {
     },
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.next_cursor,
+  })
+}
+
+export interface ActivityChartParams {
+  bikeId?: number
+  componentId?: number
+  q?: string
+  from?: string
+  to?: string
+  tz: string
+  // Omitted: the server's auto pick.
+  bucket?: ChartBucketUnit
+  split: ActivityChartSplit
+}
+
+// The Activity chart (GET /activity/chart). Its own query, so the list's
+// Load more never refetches it. Keyed under ['activity'], so every
+// invalidation group that refreshes the feed (rides, history, and through
+// them RIDE_DATA_GROUPS and BIKE_CHANGE_GROUPS) refreshes it too. Keeps the
+// previous chart while a filter change refetches, so it doesn't flash.
+export function useActivityChart(params: ActivityChartParams, { enabled = true }: { enabled?: boolean } = {}) {
+  const { bikeId, componentId, q, from, to, tz, bucket, split } = params
+  return useQuery({
+    queryKey: ['activity', 'chart', bikeId, componentId, q, from, to, tz, bucket, split],
+    queryFn: () => {
+      const search = new URLSearchParams({ tz, split })
+      if (bikeId) search.set('bike_id', String(bikeId))
+      if (componentId) search.set('component_id', String(componentId))
+      if (q) search.set('q', q)
+      if (from) search.set('from', from)
+      if (to) search.set('to', to)
+      if (bucket) search.set('bucket', bucket)
+      return apiGet<ActivityChartResponse>(`/activity/chart?${search.toString()}`)
+    },
+    placeholderData: keepPreviousData,
+    enabled,
   })
 }
 

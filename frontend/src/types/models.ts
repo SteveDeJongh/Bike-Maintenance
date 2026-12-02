@@ -163,6 +163,10 @@ export interface TableViewPreferenceData {
   service_type_id?: number | null
   date_preset?: string
   date_range?: [string | null, string | null]
+  // Activity log's chart (table_key "activity_log"): its measure and
+  // split. readActivityView validates them on load.
+  chart_measure?: string
+  chart_split?: string
 }
 
 // null means no enabled service interval at all (not "ok") -- the Components
@@ -1169,6 +1173,49 @@ export interface ActivityFeedResponse {
   // Opaque: a keyset cursor for sort=date, or a page number for
   // sort=distance -- the frontend never parses it, just echoes it back.
   next_cursor: string | null
+}
+
+// GET /activity/chart (Activity::Chart) -- rides per bucket, split by bike
+// or indoor/outdoor, under the Activity page's filters.
+export type ChartBucketUnit = 'day' | 'week' | 'month'
+export type ActivityChartSplit = 'bike' | 'indoor'
+
+export interface ActivityChartValues {
+  distance_meters: number
+  moving_time_seconds: number
+  elevation_gain_meters: number
+  ride_count: number
+}
+
+export interface ActivityChartSeries {
+  // "bike:12", "other_bikes", "no_bike", "outdoor" or "indoor".
+  key: string
+  label: string
+  bike_id: number | null
+  retired: boolean
+}
+
+export interface ActivityChartBucket {
+  // Local dates; end is exclusive.
+  start: string
+  end: string
+  // Cut by the range's start or end (a mid-week from, the current month).
+  partial: boolean
+  // Series with no rides here are left out: missing means zero.
+  values: Partial<Record<string, ActivityChartValues>>
+}
+
+export interface ActivityChartResponse {
+  bucket: ChartBucketUnit
+  auto_bucket: ChartBucketUnit
+  split: ActivityChartSplit
+  from: string
+  to: string
+  // all_time and open_to cover the 12 calendar months ending at `to`.
+  range_source: 'explicit' | 'all_time' | 'open_from' | 'open_to'
+  series: ActivityChartSeries[]
+  buckets: ActivityChartBucket[]
+  totals: ActivityChartValues
 }
 
 // GET /strava/rides/:id -- one ride for RideDetailModal. Every metric is
