@@ -183,9 +183,20 @@ the same.
   - Use Mantine's chart (`LineChart`, `BarChart`, ...) and pass what it has no series
     for as Recharts children (`ReferenceArea`, `ReferenceDot` with a custom `shape`).
     Colours are theme variables only (`var(--mantine-color-<name>-filled)`,
-    `--mantine-primary-color-filled`), so dark mode needs nothing extra. The first
-    user is the component page's service chart (`docs/service-requirements.md`,
-    "Service chart").
+    `--mantine-primary-color-filled`), so dark mode needs nothing extra. Users: the
+    component page's service chart (`docs/service-requirements.md`, "Service chart")
+    and the Activity chart (`docs/rides-and-activity.md`, "Activity chart").
+  - **Bike colours: `useBikeColor()`** (`useBikeColor.ts`, over `bikeColor(bikeId,
+    bikeIds)` in `bikeColor.ts`) gives `(bikeId) => colour` for any chart, legend or
+    card that colours by bike. A bike's colour is its place among the user's bikes
+    ordered by id (retired ones included), from an 8-colour palette that alternates
+    dark and light shades and leaves out grey, green, lime and teal. So the same bike
+    is the same colour everywhere, whatever is in range or filtered out, and adding a
+    bike never moves another's colour (deleting one moves the ones after it). Ids
+    alone wouldn't do: they're global, so one user's bikes collide. The hook reads
+    the cached `['bikes']` list and falls back to the id until it loads.
+    `NO_BIKE_COLOR` / `OTHER_BIKES_COLOR` are grey, `OUTDOOR_COLOR` the primary
+    colour, `INDOOR_COLOR` blue.
 - **When to use which:**
   - summary numbers go in a `TileRow`;
   - a list whose rows open something goes on `DataList`, and so does a list of rows of

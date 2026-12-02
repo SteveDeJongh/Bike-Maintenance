@@ -105,8 +105,9 @@ Domain and backend:
   Callers never resolve template inheritance or the due-point math themselves.
 - **Shared classifications are shared.** "Needs attention" vs "ignored" rides:
   `StravaActivity.needs_attention_for`/`.ignored_for`. Every raw Strava payload write goes
-  through `Strava::ActivityUpsert` (it clears `ignored_at` on attribution). Serviceable
-  components: `Bikes::ServiceableComponents`. Installed / spare / retired:
+  through `Strava::ActivityUpsert` (it clears `ignored_at` on attribution). Activity's
+  ride filters (bike/component/q/date): `Activity::RideScope`, behind the list, tiles and
+  chart. Serviceable components: `Bikes::ServiceableComponents`. Installed / spare / retired:
   `componentState` (`utils/componentState.ts`), never re-derived inline. "Retired"
   includes **effectively retired** (left on retired bikes only): one backend definition,
   `Component.effectively_retired` / `#effectively_retired?`, sent as
@@ -247,7 +248,8 @@ Frontend:
 ## Current phase
 
 Phase 5, Polish. Remaining work: deploy, charts (the component page's service chart
-is in; Activity, the bike page and Trends are next, on `components/charts/`). The app syncs Strava automatically
+and the Activity chart are in; the bike page and Trends are next, on `components/charts/`,
+with bike colours from `useBikeColor`). The app syncs Strava automatically
 when opened or brought to the front, if the last sync is over 30 minutes old
 (`useAutoSync`, "Automatic sync" in `docs/strava.md`). Once deployed and
 subscribed, webhooks push ride creates, edits and deletes, and the automatic sync
@@ -279,10 +281,11 @@ these docs (e.g. see "Strava integration") name the `##` headings listed here.
   breakpoints, nav config, `AppModal`, mobile date pickers, the manifest and icons.
 - `docs/dashboard.md` — **Dashboard**. `Dashboard::Summary` (incl. `stats`), the
   header and tiles, `useStravaSyncRunner`, the `tz` param, `RideContextSql`.
-- `docs/rides-and-activity.md` — **Ride history**, **Activity log**. The (now unread)
+- `docs/rides-and-activity.md` — **Ride history**, **Activity log**, **Activity chart**. The (now unread)
   bike rides endpoint and odometer, Activity's link-in URL params, the ride details modal (`RideDetailModal`, `GET /strava/rides/:id`),
   `Activity::Feed`'s keyset/offset branches, week totals and metric sorts, the install/removal
-  merge rule, the `/activity` page.
+  merge rule, the `/activity` page, `Activity::RideScope` (the one ride filter behind the
+  list, tiles and chart), `GET /activity/chart` and its card.
 - `docs/components-and-setup.md` — **One-step component swap**, **Installed, spare and
   retired**, **Last bike and the Components list's Bike column**, **Deleting a
   component**, **Retiring a component**, **Install on bike**, **Bike setup**,

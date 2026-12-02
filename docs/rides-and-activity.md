@@ -219,8 +219,9 @@ entry at `started_at` and, when `ended_at` is set, a second at `ended_at`).
   - `setup_count` counts **merged** changes: a removal that would merge into a
     "replaced" row (same slot, matching install within `MERGE_TOLERANCE`) isn't
     counted again. So unlike `kind_counts`, a swap counts once.
-  - **How it's computed:** week boundaries come from Ruby's zone data, are passed as UTC
-    instants and bucketed with `width_bucket`, never `AT TIME ZONE` (see CLAUDE.md).
+  - **How it's computed:** week boundaries come from `Activity::TimeBuckets` (Ruby's
+    zone data, passed as UTC instants and bucketed with `width_bucket`, never
+    `AT TIME ZONE`; see CLAUDE.md), the same helper the Activity chart uses.
     Rides use `ride_meta_scope`. Service and setup wrap the same per-kind sub-selects as
     the union, so the filters can't drift from the list's.
 - **Metric sorts** (`Activity::Feed::SORT_COLUMNS`): `distance` (the original key) or
@@ -370,7 +371,104 @@ entry at `started_at` and, when `ended_at` is set, a second at `ended_at`).
   create/update/delete.
 
 **Not built**: month/year grouping (Activity groups by week only) and grouping on
-Ride history; a weekly distance chart stacked by bike; threshold
-markers on the ride that pushed a requirement into warning/due; a "since last
-service" component-filter option; CSV export — all explicitly deferred.
+Ride history; threshold markers on the ride that pushed a requirement into
+warning/due; a "since last service" component-filter option; CSV export — all
+explicitly deferred. (The chart stacked by bike is built: "Activity chart" below.)
+
+## Activity chart
+
+A stacked bar chart on `/activity`: distance, time, climbing or ride count per day,
+week or month, each bar split by bike or by indoor/outdoor. It follows the page's
+filters, so the chart and the list describe the same rides. Built to be reused (a
+home-page weekly indoor/outdoor card, the bike page) without changes to the endpoint
+or the chart module.
+
+**Which rides.** Exactly the summary tiles' (`meta.ride_totals`):
+`Activity::RideScope` (`app/services/activity/ride_scope.rb`) is the one definition
+of "the rides matching bike / component (with its slot's `ride_context`) / `q` /
+date", called by the feed's `ride_meta_scope`, the list's ride rows in the union,
+the week bands, metric sorts and the chart. Over the same range the chart's totals
+equal the tiles' (the request spec's main assertion). The kind pills and a metric
+sort don't affect it: it's always rides.
+
+**`GET /activity/chart`** (`ActivityController#chart`, `Activity::Chart`), scoped
+through `current_user`.
+- **Params:** the feed's `bike_id`, `component_id`, `q`, `from`, `to`, `tz` (parsed
+  by `Activity::DateRange`, shared with the feed), plus `bucket` (`day|week|month`,
+  optional) and `split` (`bike`, the default, or `indoor`). Everything else the
+  feed takes is ignored.
+- **Range** (local dates in `tz`), returned as `from`/`to` with `range_source`:
+  - from and to: as given (`explicit`);
+  - neither (All time): the 12 calendar months ending with this one, to today
+    (`all_time`), so here the chart's total is *not* the tiles' all-time total;
+  - only from: from → today (`open_from`);
+  - only to: the 12 months ending with to's month (`open_to`).
+- **Auto bucket** (`auto_bucket`, always sent): `day` up to 31 days (so "Last 30
+  days" and "This month" are days), `week` up to 26 weeks (182 days), `month`
+  beyond.
+- **Buckets** come from `Activity::TimeBuckets` (`app/services/activity/time_buckets.rb`),
+  shared with the feed's week bands: local boundaries from Ruby's zone data,
+  `width_bucket` in SQL, weeks starting Monday like the list's bands. Every bucket in
+  range is present (zero-filled), with `start` and an exclusive `end` (local dates)
+  and `partial` when the range cuts it (a mid-week `from`, the current month).
+- **Cap:** more than 400 buckets (`Activity::Chart::MAX_BUCKETS`) is a 422 with a
+  message, and so is an unknown bucket or split, an unparseable date, or `from`
+  after `to`.
+- **Series:** with `split=bike`, one per bike with a ride in range, by distance in
+  range, descending, then `no_bike` last. Past 6 bikes the top 5 stay and the rest
+  fold into `other_bikes`, labelled "Other bikes (N)". Each carries `key`
+  (`bike:12`, ...), `label`, `bike_id` and `retired`. `split=indoor` gives `outdoor`
+  and `indoor`, grouped by `Maintenance::RideContextSql.indoor_predicate` (a `NULL`
+  `activity_type` is outdoor, like `#indoor?`).
+- **Payload:** `bucket`, `auto_bucket`, `split`, `from`, `to`, `range_source`,
+  `series`, `buckets: [{ start, end, partial, values: { <series key>: {
+  distance_meters, moving_time_seconds, elevation_gain_meters, ride_count } } }]` (a
+  series with nothing in a bucket is left out: missing means zero) and `totals`.
+- **Queries:** one grouped query (bucket × series) and one bike lookup, whatever the
+  number of rides, bikes or buckets (a spec counts them).
+
+**Frontend** (`components/activity/chart/`).
+- **`ActivityChartCard`:** a Paper between the toolbar and the list (phone too).
+  - **Header:** the title ("Distance by bike", "Time, indoor vs outdoor":
+    `chartTitle`), and a dimmed subtitle: the range ("Jan 1 – Dec 2", years added
+    outside this year, or "Last 12 months" for All time), the total and the average
+    per bucket over every bucket shown, partial and empty ones included
+    (`chartSubtitle`: "Jan 1 – Dec 2 · 5,180 km · avg 431.7 km/month").
+  - **Controls** (`ActivityChartControls`): Measure (Distance / Time / Climbing /
+    Rides), Split (Bike / Indoor–Outdoor) and Bars (Day / Week / Month), wrapping
+    beside the title from `sm` up; on a phone each takes a full line under the
+    title, with Hide beside the title. Measure and split are saved in the
+    `activity_log` preference as `chart_measure` / `chart_split`
+    (`readActivityChartView`), sent with everything else by `saveAll`. Bars isn't
+    saved: it starts on the auto pick and goes back to it when the date filter
+    changes (`effectiveBucket`). A choice over 400 bars for the resolved range is
+    disabled with a tooltip (`disabledBuckets`, mirroring `TimeBuckets.count`).
+  - **Hide** folds the card to a one-line "Show chart" bar, remembered per device
+    (`useCollapsed`, `ACTIVITY_SECTION_STORAGE_KEYS.chart` in
+    `components/activity/activitySections.ts`). The chart isn't fetched while hidden.
+  - **Legend** under the chart, with swatches. In the bike split a bike is a button
+    that sets the page's Bike filter (the toolbar's `setBikeId`); with a Bike filter
+    set the chart shows only that bike and the legend adds "Show all bikes", which
+    clears it. No bike, Other bikes and indoor/outdoor aren't clickable. Retired
+    bikes read "(retired)" here and in the tooltip.
+  - **States:** the placeholder at the chart's height while loading, "No rides in
+    this range" in the plot area, and one dimmed line with Retry on an error.
+- **`ActivityChart`** (lazy, through `lazyChart`): Mantine `BarChart type="stacked"`,
+  220px tall (160px on a phone). It takes the endpoint's payload as is.
+  - **x-axis:** the bucket starts, thinned to about one label per 72px (`thinTicks`):
+    "Nov 3" for days and weeks, "Mar" for months with the year on January and, when
+    the range spans years, on the first label.
+  - **y-axis:** `formatDistance`, `formatDuration`, `formatElevation` or a plain count.
+  - **Tooltip:** "Tue, Nov 3", "Week of Nov 3" or "March 2026", "· partial week" when
+    flagged, the bucket's total, then each non-zero series, largest first, with its
+    swatch (`tooltipRows`).
+  - **Colours:** `useBikeColor()` (`components/charts/`, see "Charts" in
+    `docs/frontend-ui.md`) for bikes, grey for No bike and Other bikes, the primary
+    colour for Outdoor and blue for Indoor.
+- **Data:** `useActivityChart` (`GET /activity/chart`), keyed
+  `['activity', 'chart', bikeId, componentId, q, from, to, tz, bucket, split]`. It's
+  its own query, so the list's Load more never refetches it, and it keeps the
+  previous chart (dimmed) while a filter change refetches. Being under
+  `['activity']`, it's in the `rides` and `history` invalidation groups (and so
+  `RIDE_DATA_GROUPS` and `BIKE_CHANGE_GROUPS`) with the feed.
 
