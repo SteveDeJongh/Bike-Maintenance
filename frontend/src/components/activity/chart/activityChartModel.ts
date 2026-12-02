@@ -6,6 +6,8 @@ import { formatDistance } from '../../../utils/distance'
 import { formatDuration } from '../../../utils/duration'
 import { formatElevation } from '../../../utils/elevation'
 import { MIN_TICK_SPACING } from '../../charts/timeAxis'
+import { activityUrl } from '../activityUrl'
+import { toIsoDate } from '../dateRanges'
 import { INDOOR_COLOR, NO_BIKE_COLOR, OTHER_BIKES_COLOR, OUTDOOR_COLOR, type BikeColorOf } from '../../charts/bikeColor'
 import type {
   ActivityChartBucket,
@@ -260,17 +262,76 @@ export function rangeLabel(data: Pick<ActivityChartResponse, 'from' | 'to' | 'ra
   return fromText === toText ? fromText : `${fromText} – ${toText}`
 }
 
-// The total over every bucket shown, partial and empty ones included.
-export function averagePerBucket(data: Pick<ActivityChartResponse, 'buckets' | 'totals'>, measure: ActivityChartMeasure): number {
-  return data.buckets.length > 0 ? data.totals[MEASURES[measure].valueKey] / data.buckets.length : 0
+export interface AverageOptions {
+  // Average over complete buckets only, leaving out partial ones (the
+  // home card's current week, which "This week" already covers and which
+  // drags the average down early in the week).
+  completeOnly?: boolean
 }
 
-// "Jan 1 – Dec 2 · 5,180 km · avg 431.7 km/month"
-export function chartSubtitle(data: ActivityChartResponse, measure: ActivityChartMeasure, now: Date = new Date()): string {
+// The average per bucket: by default the total over every bucket shown,
+// partial and empty ones included.
+export function averagePerBucket(
+  data: Pick<ActivityChartResponse, 'buckets' | 'totals'>,
+  measure: ActivityChartMeasure,
+  { completeOnly = false }: AverageOptions = {},
+): number {
+  const { valueKey } = MEASURES[measure]
+  if (!completeOnly) return data.buckets.length > 0 ? data.totals[valueKey] / data.buckets.length : 0
+  const complete = data.buckets.filter((bucket) => !bucket.partial)
+  const sum = complete.reduce(
+    (total, bucket) => total + Object.values(bucket.values).reduce((acc, values) => acc + (values?.[valueKey] ?? 0), 0),
+    0,
+  )
+  return complete.length > 0 ? sum / complete.length : 0
+}
+
+export interface SubtitleOptions extends AverageOptions {
+  // Replaces the range ("Last 12 weeks").
+  rangeText?: string
+  // Leave out the total.
+  withoutTotal?: boolean
+  // The unit after "avg X/" (default: the bucket, "week").
+  per?: string
+}
+
+// "Jan 1 – Dec 2 · 5,180 km · avg 431.7 km/month", or with options, the
+// home card's "Last 12 weeks · avg 214 km/wk".
+export function chartSubtitle(
+  data: ActivityChartResponse,
+  measure: ActivityChartMeasure,
+  now: Date = new Date(),
+  { rangeText, withoutTotal = false, per, completeOnly }: SubtitleOptions = {},
+): string {
   const { format, valueKey } = MEASURES[measure]
   return [
-    rangeLabel(data, now),
-    format(data.totals[valueKey]),
-    `avg ${format(averagePerBucket(data, measure))}/${data.bucket}`,
-  ].join(' · ')
+    rangeText ?? rangeLabel(data, now),
+    withoutTotal ? null : format(data.totals[valueKey]),
+    `avg ${format(averagePerBucket(data, measure, { completeOnly }))}/${per ?? data.bucket}`,
+  ]
+    .filter((part) => part != null)
+    .join(' · ')
+}
+
+// --- click-through ---
+
+// The Activity page showing a bucket's rides: its days (the last one
+// clipped to the chart's range, so the current week ends today), plus the
+// bike when the click was on a real bike's segment (not No bike, Other
+// bikes or indoor/outdoor).
+export function bucketActivityUrl(
+  bucket: ActivityChartBucket,
+  seriesKey: string | null,
+  data: Pick<ActivityChartResponse, 'series' | 'to'>,
+): string {
+  const lastDay = parseLocalDate(bucket.end)
+  lastDay.setDate(lastDay.getDate() - 1)
+  const lastIso = toIsoDate(lastDay)
+  const bikeId = seriesKey ? data.series.find((s) => s.key === seriesKey)?.bike_id : null
+  return activityUrl({
+    from: bucket.start,
+    to: lastIso < data.to ? lastIso : data.to,
+    kinds: ['ride'],
+    bikeId: bikeId ?? undefined,
+  })
 }

@@ -15,6 +15,15 @@ export function startOfWeekIso(): string {
   return toIsoDate(start)
 }
 
+// The last `weeks` weeks, this one included: from the Monday `weeks - 1`
+// weeks before this week's Monday, to today (local dates).
+export function lastWeeksRange(weeks: number, now: Date = new Date()): { from: string; to: string } {
+  const day = now.getDay() // 0 Sun .. 6 Sat
+  const mondayOffset = day === 0 ? 6 : day - 1
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset - 7 * (weeks - 1))
+  return { from: toIsoDate(from), to: toIsoDate(now) }
+}
+
 export function startOfMonthIso(): string {
   const now = new Date()
   return toIsoDate(new Date(now.getFullYear(), now.getMonth(), 1))

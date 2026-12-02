@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { daysAgoIso, isDatePreset, presetRange, startOfMonthIso, startOfWeekIso, startOfYearIso, todayIso, toIsoDate } from './dateRanges'
+import { daysAgoIso, isDatePreset, lastWeeksRange, presetRange, startOfMonthIso, startOfWeekIso, startOfYearIso, todayIso, toIsoDate } from './dateRanges'
 
 // Every function here reads new Date() (or a passed-in Date) in whatever
 // timezone the process is running in -- there's no explicit IANA zone the
@@ -104,5 +104,29 @@ describe('presetRange', () => {
   it('knows its presets', () => {
     expect(isDatePreset('last_30_days')).toBe(true)
     expect(isDatePreset('all')).toBe(false)
+  })
+})
+
+describe('lastWeeksRange', () => {
+  // Local dates, built with the Date constructor so the process TZ doesn't matter.
+  it('starts on the Monday 11 weeks before this one (mid-week)', () => {
+    expect(lastWeeksRange(12, new Date(2026, 11, 2, 18))).toEqual({ from: '2026-09-14', to: '2026-12-02' }) // Wed
+  })
+
+  it('counts a Monday as the first day of the current week', () => {
+    expect(lastWeeksRange(12, new Date(2026, 10, 30, 7))).toEqual({ from: '2026-09-14', to: '2026-11-30' })
+  })
+
+  it('counts a Sunday as the last day of the current week', () => {
+    expect(lastWeeksRange(12, new Date(2026, 11, 6, 22))).toEqual({ from: '2026-09-14', to: '2026-12-06' })
+  })
+
+  it('crosses a year boundary', () => {
+    // Thu Jan 1 2026: this week started Mon Dec 29 2025.
+    expect(lastWeeksRange(12, new Date(2026, 0, 1, 9))).toEqual({ from: '2025-10-13', to: '2026-01-01' })
+  })
+
+  it('gives just this week for one week', () => {
+    expect(lastWeeksRange(1, new Date(2026, 11, 2))).toEqual({ from: '2026-11-30', to: '2026-12-02' })
   })
 })

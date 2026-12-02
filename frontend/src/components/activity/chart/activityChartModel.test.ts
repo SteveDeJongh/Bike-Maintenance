@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   averagePerBucket,
+  bucketActivityUrl,
   bucketCount,
   chartSubtitle,
   chartTitle,
@@ -151,6 +152,26 @@ describe('header', () => {
     expect(chartSubtitle(data, 'rides', now)).toBe('Jan 1 – Dec 2 · 150 rides · avg 12.5 rides/month')
   })
 
+  it('averages over complete buckets only when asked', () => {
+    const weekly: ActivityChartResponse = {
+      ...data,
+      bucket: 'week',
+      buckets: [
+        { start: '2026-11-16', end: '2026-11-23', partial: false, values: { 'bike:12': values(200_000), no_bike: values(10_000) } },
+        { start: '2026-11-23', end: '2026-11-30', partial: false, values: {} },
+        { start: '2026-11-30', end: '2026-12-07', partial: true, values: { 'bike:12': values(30_000) } },
+      ],
+      totals: { distance_meters: 240_000, moving_time_seconds: 0, elevation_gain_meters: 0, ride_count: 3 },
+    }
+    expect(averagePerBucket(weekly, 'distance', { completeOnly: true })).toBe(105_000)
+    expect(averagePerBucket(weekly, 'rides', { completeOnly: true })).toBe(1)
+    expect(averagePerBucket(weekly, 'distance')).toBe(80_000)
+    expect(averagePerBucket({ ...weekly, buckets: [weekly.buckets[2]] }, 'distance', { completeOnly: true })).toBe(0)
+    expect(chartSubtitle(weekly, 'distance', now, { rangeText: 'Last 12 weeks', withoutTotal: true, per: 'wk', completeOnly: true })).toBe(
+      'Last 12 weeks · avg 105 km/wk',
+    )
+  })
+
   it('says Last 12 months for All time, and adds years outside this year', () => {
     expect(rangeLabel({ ...data, range_source: 'all_time' }, now)).toBe('Last 12 months')
     expect(rangeLabel({ ...data, from: '2025-12-01', to: '2026-01-31' }, now)).toBe('Dec 1, 2025 – Jan 31, 2026')
@@ -179,5 +200,40 @@ describe('effectiveBucket', () => {
     expect(effectiveBucket({ unit: 'week', from: '2026-01-01', to: '2026-12-02' }, '2026-11-01', '2026-12-02')).toBeUndefined()
     expect(effectiveBucket({ unit: 'week' }, '2026-11-01', undefined)).toBeUndefined()
     expect(effectiveBucket(null, undefined, undefined)).toBeUndefined()
+  })
+})
+
+describe('bucketActivityUrl', () => {
+  const weekly = { series: [soloist, oldBike, noBike], to: '2026-12-02' }
+  const full: ActivityChartBucket = { start: '2026-11-23', end: '2026-11-30', partial: false, values: {} }
+  const current: ActivityChartBucket = { start: '2026-11-30', end: '2026-12-07', partial: true, values: {} }
+
+  it('opens the week, rides only, through its last day', () => {
+    expect(bucketActivityUrl(full, null, weekly)).toBe('/activity?kinds=ride&from=2026-11-23&to=2026-11-29')
+  })
+
+  it('ends the current partial week today', () => {
+    expect(bucketActivityUrl(current, null, weekly)).toBe('/activity?kinds=ride&from=2026-11-30&to=2026-12-02')
+  })
+
+  it('adds the bike for a real bike segment, retired ones included', () => {
+    expect(bucketActivityUrl(full, 'bike:12', weekly)).toBe('/activity?bike_id=12&kinds=ride&from=2026-11-23&to=2026-11-29')
+    expect(bucketActivityUrl(full, 'bike:3', weekly)).toBe('/activity?bike_id=3&kinds=ride&from=2026-11-23&to=2026-11-29')
+  })
+
+  it('adds nothing for No bike, Other bikes or indoor/outdoor', () => {
+    const other: ActivityChartSeries = { key: 'other_bikes', label: 'Other bikes (2)', bike_id: null, retired: false }
+    const plain = '/activity?kinds=ride&from=2026-11-23&to=2026-11-29'
+    expect(bucketActivityUrl(full, 'no_bike', weekly)).toBe(plain)
+    expect(bucketActivityUrl(full, 'other_bikes', { ...weekly, series: [soloist, other] })).toBe(plain)
+    expect(bucketActivityUrl(full, 'indoor', { series: [outdoor, indoor], to: '2026-12-02' })).toBe(plain)
+    expect(bucketActivityUrl(current, 'outdoor', { series: [outdoor, indoor], to: '2026-12-02' })).toBe(
+      '/activity?kinds=ride&from=2026-11-30&to=2026-12-02',
+    )
+  })
+
+  it('crosses a month and a year', () => {
+    const newYear: ActivityChartBucket = { start: '2025-12-29', end: '2026-01-05', partial: false, values: {} }
+    expect(bucketActivityUrl(newYear, null, weekly)).toBe('/activity?kinds=ride&from=2025-12-29&to=2026-01-04')
   })
 })
