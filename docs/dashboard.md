@@ -229,8 +229,8 @@ genuine data-model change deliberately not made speculatively here.
     and its invalidation are identical. No attention items: a check and "All caught
     up".
 - **`UpNext`/`UpNextRow`** (replaced Needs attention) — a self-contained `Paper`
-  with no width assumptions, so it works full width now or as a ~340px column
-  later. Header "Up next" with "N due" (red) / "N soon" (yellow, the app's warning
+  with no width assumptions: a ~340px column beside the weekly chart, or full
+  width when the row wraps or on a phone. Header "Up next" with "N due" (red) / "N soon" (yellow, the app's warning
   colour) badges counted from `attention`. Rows: `upNextItems(attention, upcoming)`
   (`utils/upNext.ts`) — every attention item (never cut off), then ok rows until
   five in total. Each row: the component label (a link) · requirement name; on the
@@ -249,6 +249,47 @@ genuine data-model change deliberately not made speculatively here.
   With neither list populated: "No service intervals set up yet" linking to
   Settings → Component categories (a user whose only requirements are on unmounted
   ok components also lands here — no count field distinguishes them).
+- **Weekly chart** (`WeeklyChartCard`, `weeklyChartModel.ts`) — "Weekly distance"
+  (time, climbing, rides: `weeklyChartTitle`), the last 12 weeks as stacked bars. It's
+  the Activity chart reused, with no backend of its own: `useActivityChart` on
+  `GET /activity/chart` (see "Activity chart" in `docs/rides-and-activity.md`) with
+  `from` = the Monday 11 weeks before this week's, `to` = today (`lastWeeksRange` in
+  `activity/dateRanges.ts`, local), `bucket=week`, the card's split, the page's `tz`
+  and no bike, component or search filter, so 12 buckets with the current week flagged
+  partial. Its key starts `['activity', 'chart', …]`, so the `rides` group refreshes
+  it after a sync or a ride change, like Activity's.
+  - **Header:** the title and a dimmed "Last 12 weeks · avg 214 km/wk". The average is
+    over the 11 complete weeks only (the "This week" tile covers the current one, which
+    would drag the average down early in the week): `chartSubtitle`/`averagePerBucket`
+    with options (`completeOnly`, `rangeText`, `withoutTotal`, `per: 'wk'`), not a
+    second copy. Measure (Distance / Time / Climbing / Rides) and Split
+    (Indoor–Outdoor, the default, / Bike) on the right through `ActivityChartControls`
+    without its Bars switch, wrapping under the title when the card is narrow. No Bars,
+    no Hide: it's always 12 weeks.
+  - **Remembered per device**, not per account: `DASHBOARD_STORAGE_KEYS`
+    (`components/dashboard/dashboardSections.ts`), read by `readWeeklyChartView`
+    through `utils/deviceChoice.ts` (`collapseState`'s guarded access; an invalid value
+    falls back to the default). Separate from Activity's saved `chart_measure` /
+    `chart_split`: changing one page never changes the other.
+  - **Chart:** the lazy `ActivityChart`, 220px, with Activity's tooltip, axis labels
+    and colours (Outdoor primary, Indoor blue, bikes through `useBikeColor`). The legend
+    (`legendItems`) is plain swatches: home has no Bike filter for a click to set.
+  - **Click a week → Activity:** `ActivityChart`'s optional `onBucketClick(bucket,
+    seriesKey | null)` (Activity doesn't pass it, so nothing changes there) opens
+    `bucketActivityUrl`: `activityUrl({ from: bucket.start, to: <its last day, or today
+    for the current week>, kinds: ['ride'] })`, plus `bikeId` when the click was on a
+    real bike's segment (not No bike, Other bikes or indoor/outdoor). With it, the plot
+    gets a pointer cursor and the tooltip a last dimmed line, "Click to see these
+    rides". Keyboard: Recharts' accessibility layer (on in Mantine) makes the plot
+    focusable and moves the tooltip with the arrow keys; Enter opens the week it's on
+    (the bucket is read with Recharts' `useActiveTooltipLabel` inside the chart).
+  - **States:** the placeholder at 220px while loading, "No rides in the last 12 weeks"
+    in the plot area, one dimmed line with Retry on an error.
+  - **Layout:** chart left (`flex: 1 1 560px`), Up next right (`1 1 340px`), `gap="lg"`,
+    top-aligned so the chart keeps its own height; below about 920px of content width
+    they wrap, chart first, both full width. **Phone** (below `sm`, `useIsMobile`): the
+    card renders nothing and the query is disabled (`enabled: false`); Up next stays
+    where it is. The phone home redesign will place the chart later.
 - **`BikeCard`** — header: the name (link) and "Last ride Nov 16 · Gravel Ride"
   (`formatSportType`, `utils/strava.ts`), with a chip from the mounted components'
   `service_status`es (`bikeStatusCounts`): "N due" / "N soon", or teal "All OK".

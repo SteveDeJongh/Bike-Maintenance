@@ -248,7 +248,7 @@ Frontend:
 ## Current phase
 
 Phase 5, Polish. Remaining work: deploy, charts (the component page's service chart
-and the Activity chart are in; the bike page and Trends are next, on `components/charts/`,
+the Activity chart and home's weekly chart are in; the bike page and Trends are next, on `components/charts/`,
 with bike colours from `useBikeColor`). The app syncs Strava automatically
 when opened or brought to the front, if the last sync is over 30 minutes old
 (`useAutoSync`, "Automatic sync" in `docs/strava.md`). Once deployed and

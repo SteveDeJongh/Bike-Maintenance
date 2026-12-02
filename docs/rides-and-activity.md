@@ -266,12 +266,16 @@ entry at `started_at` and, when `ended_at` is set, a second at `ended_at`).
   at current scale (true for a personal, near-single-tenant app) — added as cheap,
   defensively reasonable indexes for the filtered-`WHERE` case, not because the
   evidence demanded them.
-- **Linking in:** `activityUrl({ bikeId, kinds })` (`components/activity/activityUrl.ts`)
-  builds `/activity?bike_id=12&kinds=ride`. The page reads both once, on mount, as
-  starting filters (`parseActivityUrl`, passed to `useActivityFilters`), and is keyed
-  on the query string so another such link starts afresh. A link's kinds aren't saved
-  unless a pill is then toggled. The bike page's "Open in Activity →" and "All N →"
-  use it.
+- **Linking in:** `activityUrl({ bikeId, kinds, from, to })`
+  (`components/activity/activityUrl.ts`) builds
+  `/activity?bike_id=12&kinds=ride&from=2026-11-23&to=2026-11-29`. The page reads them
+  once, on mount, as starting filters (`parseActivityUrl`, passed to
+  `useActivityFilters`), and is keyed on the query string so another such link starts
+  afresh. A link's kinds aren't saved unless a pill is then toggled. `from`/`to`
+  (local `YYYY-MM-DD`, inclusive) start a custom date range (`datePreset = 'custom'`,
+  `customRange` set), so Activity's chart auto-buckets a one-week link to days. A bad
+  date, `from` after `to`, or only one of the two means no date filter. The bike page's
+  "Open in Activity →" and "All N →" and home's weekly chart (a clicked week) use it.
 - **Reused elsewhere:** the bike page's Rides section renders `ActivityList` on the
   same feed, with the saved Fields and Group by read through `readActivityView`, and its
   own unsaved header sort. Its Service card uses `ServiceChips`/`serviceChipLabels`.
@@ -380,7 +384,7 @@ explicitly deferred. (The chart stacked by bike is built: "Activity chart" below
 A stacked bar chart on `/activity`: distance, time, climbing or ride count per day,
 week or month, each bar split by bike or by indoor/outdoor. It follows the page's
 filters, so the chart and the list describe the same rides. Built to be reused (a
-home-page weekly indoor/outdoor card, the bike page) without changes to the endpoint
+home-page weekly card, built: "Weekly chart" in `docs/dashboard.md`; the bike page) without changes to the endpoint
 or the chart module.
 
 **Which rides.** Exactly the summary tiles' (`meta.ride_totals`):

@@ -2,12 +2,32 @@
 // last 12 weeks from GET /activity/chart, through the Activity chart's
 // helpers (activityChartModel) with home's own wording.
 import { lastWeeksRange } from '../activity/dateRanges'
-import { chartSubtitle, MEASURES, type ActivityChartMeasure } from '../activity/chart/activityChartModel'
+import {
+  chartSubtitle,
+  isChartMeasure,
+  isChartSplit,
+  MEASURES,
+  type ActivityChartMeasure,
+} from '../activity/chart/activityChartModel'
+import { readDeviceChoice } from '../../utils/deviceChoice'
+import type { CollapseStorage } from '../../utils/collapseState'
+import { DASHBOARD_STORAGE_KEYS } from './dashboardSections'
 import type { ActivityChartResponse, ActivityChartSplit } from '../../types/models'
 
 export const WEEKLY_CHART_WEEKS = 12
 export const DEFAULT_WEEKLY_MEASURE: ActivityChartMeasure = 'distance'
 export const DEFAULT_WEEKLY_SPLIT: ActivityChartSplit = 'indoor'
+// Indoor–Outdoor first: it's the default here.
+export const WEEKLY_SPLIT_ORDER: ActivityChartSplit[] = ['indoor', 'bike']
+
+// The measure and split remembered on this device (DASHBOARD_STORAGE_KEYS),
+// defaults when missing or not a valid choice. Not Activity's saved ones.
+export function readWeeklyChartView(storage?: CollapseStorage | null): { measure: ActivityChartMeasure; split: ActivityChartSplit } {
+  return {
+    measure: readDeviceChoice(DASHBOARD_STORAGE_KEYS.weeklyChartMeasure, isChartMeasure, DEFAULT_WEEKLY_MEASURE, storage),
+    split: readDeviceChoice(DASHBOARD_STORAGE_KEYS.weeklyChartSplit, isChartSplit, DEFAULT_WEEKLY_SPLIT, storage),
+  }
+}
 
 // This week and the 11 before it: Monday 11 weeks back to today.
 export function weeklyChartRange(now: Date = new Date()): { from: string; to: string } {

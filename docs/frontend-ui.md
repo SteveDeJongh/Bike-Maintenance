@@ -185,7 +185,9 @@ the same.
     Colours are theme variables only (`var(--mantine-color-<name>-filled)`,
     `--mantine-primary-color-filled`), so dark mode needs nothing extra. Users: the
     component page's service chart (`docs/service-requirements.md`, "Service chart")
-    and the Activity chart (`docs/rides-and-activity.md`, "Activity chart").
+    and the Activity chart (`docs/rides-and-activity.md`, "Activity chart"), also
+    rendered by home's weekly chart (`docs/dashboard.md`, "Weekly chart") with its
+    optional `onBucketClick`.
   - **Bike colours: `useBikeColor()`** (`useBikeColor.ts`, over `bikeColor(bikeId,
     bikeIds)` in `bikeColor.ts`) gives `(bikeId) => colour` for any chart, legend or
     card that colours by bike. A bike's colour is its place among the user's bikes
