@@ -107,8 +107,10 @@ function ActivityInner({ initialData, search }: { initialData: TableViewPreferen
 
       <ActivityChartCard
         filters={{ bikeId, componentId, q: q || undefined, from, to, tz }}
-        measure="distance"
-        split="bike"
+        measure={filters.chartMeasure}
+        split={filters.chartSplit}
+        onMeasure={filters.setChartMeasure}
+        onSplit={filters.setChartSplit}
         onBikeFilter={filters.setBikeId}
       />
 

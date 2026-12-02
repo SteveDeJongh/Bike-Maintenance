@@ -14,6 +14,7 @@ import type {
   ActivityChartSplit,
   ActivityChartValues,
   ChartBucketUnit,
+  TableViewPreferenceData,
 } from '../../../types/models'
 
 export type ActivityChartMeasure = 'distance' | 'time' | 'climbing' | 'rides'
@@ -34,6 +35,29 @@ export function isChartMeasure(value: unknown): value is ActivityChartMeasure {
 
 export function isChartSplit(value: unknown): value is ActivityChartSplit {
   return (ACTIVITY_CHART_SPLITS as unknown[]).includes(value)
+}
+
+// The chart's saved measure and split, from the activity_log preference
+// (chart_measure / chart_split), defaults when unset or unknown.
+export function readActivityChartView(data: TableViewPreferenceData): { measure: ActivityChartMeasure; split: ActivityChartSplit } {
+  return {
+    measure: isChartMeasure(data.chart_measure) ? data.chart_measure : DEFAULT_CHART_MEASURE,
+    split: isChartSplit(data.chart_split) ? data.chart_split : DEFAULT_CHART_SPLIT,
+  }
+}
+
+// A picked bucket, remembered with the date filter it was picked under.
+export interface BucketChoice {
+  unit: ChartBucketUnit
+  from?: string
+  to?: string
+}
+
+// The bucket to ask for: the pick while the date filter is the one it was
+// made under, otherwise none (the server's auto pick) -- so changing the
+// date filter goes back to auto.
+export function effectiveBucket(choice: BucketChoice | null, from?: string, to?: string): ChartBucketUnit | undefined {
+  return choice && choice.from === from && choice.to === to ? choice.unit : undefined
 }
 
 function formatRides(count: number): string {

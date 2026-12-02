@@ -5,9 +5,11 @@ import {
   chartSubtitle,
   chartTitle,
   disabledBuckets,
+  effectiveBucket,
   legendItems,
   partialLabel,
   rangeLabel,
+  readActivityChartView,
   thinTicks,
   tooltipRows,
   tooltipTitle,
@@ -153,5 +155,29 @@ describe('header', () => {
     expect(rangeLabel({ ...data, range_source: 'all_time' }, now)).toBe('Last 12 months')
     expect(rangeLabel({ ...data, from: '2025-12-01', to: '2026-01-31' }, now)).toBe('Dec 1, 2025 – Jan 31, 2026')
     expect(rangeLabel({ ...data, from: '2025-03-01', to: '2025-06-30' }, now)).toBe('Mar 1 – Jun 30, 2025')
+  })
+})
+
+describe('readActivityChartView', () => {
+  it('reads the saved measure and split', () => {
+    expect(readActivityChartView({ chart_measure: 'climbing', chart_split: 'indoor' })).toEqual({ measure: 'climbing', split: 'indoor' })
+  })
+
+  it('falls back to Distance by bike when unset or unknown', () => {
+    expect(readActivityChartView({})).toEqual({ measure: 'distance', split: 'bike' })
+    expect(readActivityChartView({ chart_measure: 'watts', chart_split: 'sport' })).toEqual({ measure: 'distance', split: 'bike' })
+  })
+})
+
+describe('effectiveBucket', () => {
+  it('keeps a pick while the date filter is unchanged', () => {
+    expect(effectiveBucket({ unit: 'week', from: '2026-01-01', to: '2026-12-02' }, '2026-01-01', '2026-12-02')).toBe('week')
+    expect(effectiveBucket({ unit: 'day' }, undefined, undefined)).toBe('day')
+  })
+
+  it('goes back to auto when the date filter changes', () => {
+    expect(effectiveBucket({ unit: 'week', from: '2026-01-01', to: '2026-12-02' }, '2026-11-01', '2026-12-02')).toBeUndefined()
+    expect(effectiveBucket({ unit: 'week' }, '2026-11-01', undefined)).toBeUndefined()
+    expect(effectiveBucket(null, undefined, undefined)).toBeUndefined()
   })
 })

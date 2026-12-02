@@ -8,7 +8,8 @@ import { ACTIVITY_FIELDS, DEFAULT_ACTIVITY_FIELDS, MAX_ACTIVITY_FIELDS, type Act
 import { effectiveGroupBy, readActivityView, type GroupBy } from './activityListModel'
 import type { ActivityUrlFilters } from './activityUrl'
 import { canAddField } from '../datalist/dataListModel'
-import type { ActivityUiKind, TableViewPreferenceData } from '../../types/models'
+import { readActivityChartView, type ActivityChartMeasure } from './chart/activityChartModel'
+import type { ActivityChartSplit, ActivityUiKind, TableViewPreferenceData } from '../../types/models'
 
 export type Order = 'asc' | 'desc'
 export type ActivitySort = 'occurred_at' | ActivityField
@@ -36,6 +37,9 @@ export function useActivityFilters(initialData: TableViewPreferenceData, fromUrl
   const [qInput, setQInput] = useState('')
   const [q] = useDebouncedValue(qInput, 300)
   const [groupBy, setGroupByState] = useState<GroupBy>(() => readActivityView(initialData).groupBy)
+  // The chart's measure and split, saved beside kinds and group_by.
+  const [chartMeasure, setChartMeasureState] = useState<ActivityChartMeasure>(() => readActivityChartView(initialData).measure)
+  const [chartSplit, setChartSplitState] = useState<ActivityChartSplit>(() => readActivityChartView(initialData).split)
 
   const updatePreference = useUpdateTableViewPreference('activity_log')
 
@@ -58,7 +62,7 @@ export function useActivityFilters(initialData: TableViewPreferenceData, fromUrl
     defaultColumns: DEFAULT_ACTIVITY_FIELDS,
     sortColumns: ['occurred_at', ...ACTIVITY_FIELDS] as const,
     defaultSort: { column: 'occurred_at', direction: 'desc' },
-    extraData: () => ({ kinds, group_by: groupBy }),
+    extraData: () => ({ kinds, group_by: groupBy, chart_measure: chartMeasure, chart_split: chartSplit }),
   })
   const order: Order = sortDirection
 
@@ -79,17 +83,34 @@ export function useActivityFilters(initialData: TableViewPreferenceData, fromUrl
   const apiSort = sortColumn === 'occurred_at' ? 'date' : sortColumn
   const listGroupBy = effectiveGroupBy(sortColumn, groupBy)
 
-  // kinds and group_by aren't owned by useTableViewPreferences, but share
-  // its TableViewPreference row -- a PATCH replaces the whole data value,
-  // so each save sends everything.
-  function saveAll(next: { kinds?: ActivityUiKind[]; group_by?: GroupBy }) {
+  // kinds, group_by and the chart's measure/split aren't owned by
+  // useTableViewPreferences, but share its TableViewPreference row -- a
+  // PATCH replaces the whole data value, so each save sends everything.
+  function saveAll(next: {
+    kinds?: ActivityUiKind[]
+    group_by?: GroupBy
+    chart_measure?: ActivityChartMeasure
+    chart_split?: ActivityChartSplit
+  }) {
     updatePreference.mutate({
       columns: fields,
       sort_column: sortColumn,
       sort_direction: sortDirection,
       kinds: next.kinds ?? kinds,
       group_by: next.group_by ?? groupBy,
+      chart_measure: next.chart_measure ?? chartMeasure,
+      chart_split: next.chart_split ?? chartSplit,
     })
+  }
+
+  function setChartMeasure(value: ActivityChartMeasure) {
+    setChartMeasureState(value)
+    saveAll({ chart_measure: value })
+  }
+
+  function setChartSplit(value: ActivityChartSplit) {
+    setChartSplitState(value)
+    saveAll({ chart_split: value })
   }
 
   function toggleKind(kind: ActivityUiKind) {
@@ -140,6 +161,10 @@ export function useActivityFilters(initialData: TableViewPreferenceData, fromUrl
     groupBy,
     setGroupBy,
     listGroupBy,
+    chartMeasure,
+    setChartMeasure,
+    chartSplit,
+    setChartSplit,
     fields,
     toggleField,
     reorderColumn,

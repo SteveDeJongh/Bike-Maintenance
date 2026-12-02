@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { Anchor, Box, Button, ColorSwatch, Group, Paper, Stack, Text } from '@mantine/core'
 import { IconChartBar } from '@tabler/icons-react'
 import { useActivityChart } from '../../../api/queries'
@@ -9,8 +9,17 @@ import ChartPlaceholder from '../../charts/ChartPlaceholder'
 import { lazyChart } from '../../charts/lazyChart'
 import { useBikeColor } from '../../charts/useBikeColor'
 import { ACTIVITY_SECTION_STORAGE_KEYS } from '../activitySections'
-import { chartSubtitle, chartTitle, legendItems, type ActivityChartMeasure } from './activityChartModel'
-import type { ActivityChartResponse, ActivityChartSplit, ChartBucketUnit } from '../../../types/models'
+import ActivityChartControls from './ActivityChartControls'
+import {
+  chartSubtitle,
+  chartTitle,
+  disabledBuckets,
+  effectiveBucket,
+  legendItems,
+  type ActivityChartMeasure,
+  type BucketChoice,
+} from './activityChartModel'
+import type { ActivityChartSplit } from '../../../types/models'
 
 const ActivityChart = lazyChart(() => import('./ActivityChart'))
 
@@ -28,25 +37,26 @@ export interface ActivityChartFilters {
 // tiles, per day, week or month, stacked by bike or indoor/outdoor. "Hide"
 // folds it to a one-line bar, remembered per device; the chart is fetched
 // only while it shows. Clicking a bike in the legend sets the page's Bike
-// filter.
+// filter. The measure and split are saved (useActivityFilters); the
+// bucket starts on the server's auto pick and goes back to it when the
+// date filter changes.
 export default function ActivityChartCard({
   filters,
   measure,
   split,
-  bucket,
+  onMeasure,
+  onSplit,
   onBikeFilter,
-  controls,
 }: {
   filters: ActivityChartFilters
   measure: ActivityChartMeasure
   split: ActivityChartSplit
-  // undefined: the server's auto pick.
-  bucket?: ChartBucketUnit
+  onMeasure: (value: ActivityChartMeasure) => void
+  onSplit: (value: ActivityChartSplit) => void
   onBikeFilter: (bikeId: number | undefined) => void
-  // The measure/split/bucket controls, given the loaded chart (for the
-  // resolved range the bucket choices are checked against).
-  controls?: (data: ActivityChartResponse | undefined) => ReactNode
 }) {
+  const [bucketChoice, setBucketChoice] = useState<BucketChoice | null>(null)
+  const bucket = effectiveBucket(bucketChoice, filters.from, filters.to)
   const [hidden, toggleHidden] = useCollapsed(ACTIVITY_SECTION_STORAGE_KEYS.chart)
   const isMobile = useIsMobile()
   const colorOf = useBikeColor()
@@ -87,7 +97,16 @@ export default function ActivityChartCard({
             </Text>
           </Box>
           <Group gap="xs" wrap="wrap" w={isMobile ? '100%' : undefined}>
-            {controls?.(data)}
+            <ActivityChartControls
+              measure={measure}
+              split={split}
+              bucket={data?.bucket ?? null}
+              disabled={data ? disabledBuckets(data.from, data.to) : []}
+              onMeasure={onMeasure}
+              onSplit={onSplit}
+              onBucket={(unit) => setBucketChoice({ unit, from: filters.from, to: filters.to })}
+              fullWidth={isMobile}
+            />
             <Button size="compact-xs" variant="subtle" color="gray" onClick={toggleHidden}>
               Hide
             </Button>
