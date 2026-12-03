@@ -1,13 +1,21 @@
 import type { DashboardAttentionItem, DashboardRequirementItem } from '../types/models'
 
-// Every attention item (due and warning, never cut off), then ok rows
-// until `limit` rows in total.
+// The closest to due, at most `limit` rows: the attention items (due
+// before warning, each by fraction_used descending, as the API sends
+// them), then the nearest ok ones. `hiddenAttention` counts the due and
+// warning items cut off (the footer's "+N more due or soon").
+// `keepAllAttention` shows every attention item however many there are
+// (the bike page's card, which has no footer to say what's hidden).
 export function upNextItems(
   attention: DashboardAttentionItem[],
   upcoming: DashboardRequirementItem[],
-  limit = 5,
-): DashboardRequirementItem[] {
-  return [...attention, ...upcoming.slice(0, Math.max(0, limit - attention.length))]
+  { limit = 5, keepAllAttention = false }: { limit?: number; keepAllAttention?: boolean } = {},
+): { items: DashboardRequirementItem[]; hiddenAttention: number } {
+  const shownAttention = keepAllAttention ? attention : attention.slice(0, limit)
+  return {
+    items: [...shownAttention, ...upcoming.slice(0, Math.max(0, limit - shownAttention.length))],
+    hiddenAttention: attention.length - shownAttention.length,
+  }
 }
 
 function plainNumber(value: number): string {

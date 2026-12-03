@@ -10,11 +10,13 @@ interface UpNextProps {
   upcoming: DashboardRequirementItem[]
 }
 
-// A self-contained panel: every due/warning item, then the nearest ok
-// requirements on mounted parts, five rows by default. No width
-// assumptions -- it reads the same full width or as a ~340px column.
+// A self-contained panel: at most five rows, the closest to due first
+// (due, then warning, then the nearest ok requirements on mounted parts);
+// the badges count every due/warning item and the footer says how many
+// were cut off. No width assumptions -- it reads the same full width or
+// as a ~340px column.
 export default function UpNext({ attention, upcoming }: UpNextProps) {
-  const items = upNextItems(attention, upcoming)
+  const { items, hiddenAttention } = upNextItems(attention, upcoming)
   const dueCount = attention.filter((item) => item.status === 'due').length
   const soonCount = attention.filter((item) => item.status === 'warning').length
 
@@ -45,7 +47,7 @@ export default function UpNext({ attention, upcoming }: UpNextProps) {
         )}
 
         <Anchor component={Link} to="/components" size="sm">
-          All service intervals →
+          {hiddenAttention > 0 ? `+${hiddenAttention} more due or soon · ` : ''}All service intervals →
         </Anchor>
       </Stack>
     </Paper>

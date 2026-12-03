@@ -230,10 +230,16 @@ genuine data-model change deliberately not made speculatively here.
     up".
 - **`UpNext`/`UpNextRow`** (replaced Needs attention) — a self-contained `Paper`
   with no width assumptions: a ~340px column beside the weekly chart, or full
-  width when the row wraps or on a phone. Header "Up next" with "N due" (red) / "N soon" (yellow, the app's warning
-  colour) badges counted from `attention`. Rows: `upNextItems(attention, upcoming)`
-  (`utils/upNext.ts`) — every attention item (never cut off), then ok rows until
-  five in total. Each row: the component label (a link) · requirement name; on the
+  width when the row wraps or on a phone. Header "Up next" with "N due" (red) / "N
+  soon" (yellow, the app's warning colour) badges counted from every `attention` item,
+  shown or not. Rows: `upNextItems(attention, upcoming)` (`utils/upNext.ts`) — at most
+  five, the closest to due: the attention items in the API's order (due before
+  warning, each by `fraction_used` descending), then the nearest ok rows, cut to
+  five. When due or warning items are cut off, the footer reads "+N more due or soon
+  · All service intervals →" (`hiddenAttention`). The API's `attention` isn't capped
+  (the summary tiles' "Next service" and counts read it too), and the bike page's
+  "Up next on this bike" still shows every attention item (`keepAllAttention`: it has
+  no footer to say what's hidden). Each row: the component label (a link) · requirement name; on the
   right, coloured by status, `formatDrivingRemaining` (driving dimension only, no
   time estimates — projecting dates from recent riding was considered and rejected,
   since it misleads when habits or bike choice change); a thin `Progress` on
@@ -245,7 +251,7 @@ genuine data-model change deliberately not made speculatively here.
   `MaintenanceEventFormModal` as-is, pre-filled with the item's **position-1
   satisfier** (`primarySatisfier(item.satisfiers)`, `utils/serviceInterval.ts`, same
   default-satisfier convention as `ComponentDetail`'s own split button). Footer "All
-  service intervals →" links to `/components` (there's no all-intervals page yet).
+  service intervals →" (with the "+N more" prefix above) links to `/components` (there's no all-intervals page yet).
   With neither list populated: "No service intervals set up yet" linking to
   Settings → Component categories (a user whose only requirements are on unmounted
   ok components also lands here — no count field distinguishes them).

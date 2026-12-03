@@ -11,9 +11,11 @@ import type { BikeDetail, DashboardRequirementItem } from '../../types/models'
 
 // "Up next on this bike": Home's Up next lists scoped to this bike's
 // mounted parts (GET /bikes/:id overview) -- every due and warning item,
-// then the nearest ok ones, five rows in all (upNextItems).
+// then the nearest ok ones, five rows in all unless more are due or soon
+// (upNextItems; every attention item shows, since this card has no
+// "+N more" footer).
 export default function BikeUpNext({ overview }: { overview: BikeDetail['overview'] }) {
-  const items = upNextItems(overview.attention, overview.upcoming)
+  const { items } = upNextItems(overview.attention, overview.upcoming, { keepAllAttention: true })
   const due = overview.attention.filter((item) => item.status === 'due').length
   const soon = overview.attention.filter((item) => item.status === 'warning').length
 

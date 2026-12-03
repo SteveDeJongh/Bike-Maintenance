@@ -9,16 +9,34 @@ describe('upNextItems', () => {
   it('fills up to five rows with ok items after attention', () => {
     const attention = [row(1, 'due'), row(2, 'warning')] as DashboardAttentionItem[]
     const upcoming = [3, 4, 5, 6, 7].map((id) => row(id, 'ok'))
-    expect(upNextItems(attention, upcoming).map((item) => item.requirement_id)).toEqual([1, 2, 3, 4, 5])
+    const { items, hiddenAttention } = upNextItems(attention, upcoming)
+    expect(items.map((item) => item.requirement_id)).toEqual([1, 2, 3, 4, 5])
+    expect(hiddenAttention).toBe(0)
   })
 
-  it('never cuts attention items, even past the limit', () => {
+  it('shows at most five rows, keeping the closest to due, and counts the rest', () => {
+    const attention = [row(1, 'due'), row(2, 'due'), row(3, 'due'), row(4, 'warning'), row(5, 'warning'), row(6, 'warning'), row(7, 'warning')] as DashboardAttentionItem[]
+    const { items, hiddenAttention } = upNextItems(attention, [row(8, 'ok')])
+    expect(items.map((item) => item.requirement_id)).toEqual([1, 2, 3, 4, 5])
+    expect(hiddenAttention).toBe(2)
+  })
+
+  it('fills with ok rows after fewer than five attention items', () => {
+    const attention = [row(1, 'due'), row(2, 'warning'), row(3, 'warning')] as DashboardAttentionItem[]
+    const { items, hiddenAttention } = upNextItems(attention, [4, 5, 6].map((id) => row(id, 'ok')))
+    expect(items.map((item) => item.requirement_id)).toEqual([1, 2, 3, 4, 5])
+    expect(hiddenAttention).toBe(0)
+  })
+
+  it('keeps every attention item when asked (the bike page)', () => {
     const attention = [1, 2, 3, 4, 5, 6].map((id) => row(id, 'due')) as DashboardAttentionItem[]
-    expect(upNextItems(attention, [row(7, 'ok')]).map((item) => item.requirement_id)).toEqual([1, 2, 3, 4, 5, 6])
+    const { items, hiddenAttention } = upNextItems(attention, [row(7, 'ok')], { keepAllAttention: true })
+    expect(items.map((item) => item.requirement_id)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(hiddenAttention).toBe(0)
   })
 
   it('shows just the ok rows when nothing is close', () => {
-    expect(upNextItems([], [row(1, 'ok'), row(2, 'ok')])).toHaveLength(2)
+    expect(upNextItems([], [row(1, 'ok'), row(2, 'ok')]).items).toHaveLength(2)
   })
 })
 
