@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readWeeklyChartView, weeklyChartRange, weeklyChartSubtitle, weeklyChartTitle } from './weeklyChartModel'
+import { readWeeklyChartView, weeklyCardMaxHeight, weeklyChartRange, weeklyChartSubtitle, weeklyChartTitle, weeklyPlotHeight } from './weeklyChartModel'
 import { DASHBOARD_STORAGE_KEYS } from './dashboardSections'
 import { writeDeviceChoice } from '../../utils/deviceChoice'
 import type { CollapseStorage } from '../../utils/collapseState'
@@ -95,5 +95,25 @@ describe('header', () => {
     // 10 weeks of 235.4 km and one empty week: 2,354 km / 11 = 214 km.
     expect(weeklyChartSubtitle(data, 'distance')).toBe('Last 12 weeks · avg 214 km/wk')
     expect(weeklyChartSubtitle(data, 'rides')).toBe('Last 12 weeks · avg 1.8 rides/wk')
+  })
+})
+
+describe('plot height', () => {
+  it('is 220 before the box is measured', () => {
+    expect(weeklyPlotHeight(0)).toBe(220)
+    expect(weeklyPlotHeight(Number.NaN)).toBe(220)
+  })
+
+  it('follows the box between 220 and 420', () => {
+    expect(weeklyPlotHeight(180)).toBe(220)
+    expect(weeklyPlotHeight(310.4)).toBe(310)
+    expect(weeklyPlotHeight(600)).toBe(420)
+  })
+
+  it("caps the card at its chrome plus a 420px plot", () => {
+    // 330px card with a 220px plot: 110px of header, legend and padding.
+    expect(weeklyCardMaxHeight(330, 220)).toBe(530)
+    expect(weeklyCardMaxHeight(0, 220)).toBeUndefined()
+    expect(weeklyCardMaxHeight(330, 0)).toBeUndefined()
   })
 })

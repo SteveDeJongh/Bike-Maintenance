@@ -21,8 +21,8 @@ export default function UpNext({ attention, upcoming }: UpNextProps) {
   const soonCount = attention.filter((item) => item.status === 'warning').length
 
   return (
-    <Paper withBorder p="md" radius="md">
-      <Stack gap="xs">
+    <Paper withBorder p="md" radius="md" h="100%">
+      <Stack gap="xs" h="100%">
         <Group justify="space-between" wrap="nowrap">
           <Title order={3}>Up next</Title>
           <Group gap="xs" wrap="nowrap">
@@ -46,7 +46,8 @@ export default function UpNext({ attention, upcoming }: UpNextProps) {
           </Stack>
         )}
 
-        <Anchor component={Link} to="/components" size="sm">
+        {/* Pinned to the bottom when the row stretches the card. */}
+        <Anchor component={Link} to="/components" size="sm" mt="auto">
           {hiddenAttention > 0 ? `+${hiddenAttention} more due or soon · ` : ''}All service intervals →
         </Anchor>
       </Stack>

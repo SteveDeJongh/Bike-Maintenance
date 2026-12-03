@@ -277,7 +277,7 @@ genuine data-model change deliberately not made speculatively here.
     through `utils/deviceChoice.ts` (`collapseState`'s guarded access; an invalid value
     falls back to the default). Separate from Activity's saved `chart_measure` /
     `chart_split`: changing one page never changes the other.
-  - **Chart:** the lazy `ActivityChart`, 220px, with Activity's tooltip, axis labels
+  - **Chart:** the lazy `ActivityChart`, 220px (more beside a taller Up next, see Layout), with Activity's tooltip, axis labels
     and colours (Outdoor primary, Indoor blue, bikes through `useBikeColor`). The legend
     (`legendItems`) is plain swatches: home has no Bike filter for a click to set.
   - **Click a week → Activity:** `ActivityChart`'s optional `onBucketClick(bucket,
@@ -289,11 +289,20 @@ genuine data-model change deliberately not made speculatively here.
     rides". Keyboard: Recharts' accessibility layer (on in Mantine) makes the plot
     focusable and moves the tooltip with the arrow keys; Enter opens the week it's on
     (the bucket is read with Recharts' `useActiveTooltipLabel` inside the chart).
-  - **States:** the placeholder at 220px while loading, "No rides in the last 12 weeks"
+  - **States:** the placeholder at the plot's height while loading, "No rides in the last 12 weeks"
     in the plot area, one dimmed line with Retry on an error.
   - **Layout:** chart left (`flex: 1 1 560px`), Up next right (`1 1 340px`), `gap="lg"`,
-    top-aligned so the chart keeps its own height; below about 920px of content width
-    they wrap, chart first, both full width. **Phone** (below `sm`, `useIsMobile`): the
+    stretched to the same height (`align="stretch"`). The card is a flex column:
+    header, a plot box (`flex: 1`, at least 220px), legend. The plot box is measured
+    (`useElementSize`) and that height, clamped to 220–420px (`weeklyPlotHeight`), is
+    the chart's (BarChart needs real pixels), the placeholder's and the empty/error
+    states' (their content is absolutely placed, so it never props the box open). So
+    beside a taller Up next the plot grows; past a 420px plot the card stops at its own
+    height (`max-height` = card minus plot box plus 420, `weeklyCardMaxHeight`) rather
+    than stretching the bars. A shorter Up next (few or no intervals) stretches to the
+    chart's height (`h="100%"`), content top-aligned, footer link pinned to the bottom
+    (`mt="auto"`). Below about 920px of content width they wrap, chart first, each on
+    its own line at its natural height (chart 220px). **Phone** (below `sm`, `useIsMobile`): the
     card renders nothing and the query is disabled (`enabled: false`); Up next stays
     where it is. The phone home redesign will place the chart later.
 - **`BikeCard`** — header: the name (link) and "Last ride Nov 16 · Gravel Ride"

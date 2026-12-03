@@ -30,9 +30,12 @@ export default function Dashboard() {
       <DashboardHeader sync={data.sync} onSync={sync} syncing={syncing} failure={failure} stillRunning={stillRunning} />
       <SummaryTiles stats={data.stats} attention={data.attention} />
       {/* The weekly chart left (growing, ~560px basis), Up next right
-          (~340px); below about 920px they wrap, chart first, both full
-          width. Top-aligned, so the chart keeps its own height. */}
-      <Flex gap="lg" wrap="wrap" align="flex-start">
+          (~340px), stretched to the same height: the chart's plot grows
+          into a taller Up next (up to 420px), and a shorter Up next fills
+          the chart's height with its footer at the bottom. Below about
+          920px they wrap, chart first, each on its own line at its own
+          height (chart 220px). On a phone the chart renders nothing. */}
+      <Flex gap="lg" wrap="wrap" align="stretch">
         <WeeklyChartCard style={{ flex: '1 1 560px', minWidth: 0 }} />
         <Box style={{ flex: '1 1 340px', minWidth: 0 }}>
           <UpNext attention={data.attention} upcoming={data.upcoming} />

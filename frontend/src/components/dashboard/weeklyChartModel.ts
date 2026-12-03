@@ -29,6 +29,26 @@ export function readWeeklyChartView(storage?: CollapseStorage | null): { measure
   }
 }
 
+// The plot's height: 220px on its own, growing with the row when Up next
+// beside it is taller, up to 420px (past that, bars would just stretch).
+export const WEEKLY_CHART_MIN_HEIGHT = 220
+export const WEEKLY_CHART_MAX_HEIGHT = 420
+
+// The measured plot box's height, clamped; the minimum before it's measured.
+export function weeklyPlotHeight(measured: number): number {
+  if (!(measured > 0)) return WEEKLY_CHART_MIN_HEIGHT
+  return Math.round(Math.min(Math.max(measured, WEEKLY_CHART_MIN_HEIGHT), WEEKLY_CHART_MAX_HEIGHT))
+}
+
+// The card's tallest: everything but the plot (header, legend, padding,
+// borders: card minus plot box) plus the tallest plot. Undefined before
+// both are measured. A taller Up next then leaves the card at this height
+// instead of stretching it.
+export function weeklyCardMaxHeight(cardHeight: number, plotBoxHeight: number): number | undefined {
+  if (!(cardHeight > 0) || !(plotBoxHeight > 0)) return undefined
+  return Math.round(cardHeight - plotBoxHeight + WEEKLY_CHART_MAX_HEIGHT)
+}
+
 // This week and the 11 before it: Monday 11 weeks back to today.
 export function weeklyChartRange(now: Date = new Date()): { from: string; to: string } {
   return lastWeeksRange(WEEKLY_CHART_WEEKS, now)
