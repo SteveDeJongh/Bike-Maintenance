@@ -79,9 +79,15 @@ export default function Layout() {
         </Stack>
       </AppShell.Navbar>
 
+      {/* Every page's content stops at --app-content-max-width (index.css),
+          centred beside the sidebar: here once, so a new page gets it
+          without doing anything. Header, sidebar and tab bar stay full
+          width; modals and drawers portal out of this. */}
       <AppShell.Main>
-        <EmailVerificationBanner />
-        <Outlet />
+        <div className="app-content">
+          <EmailVerificationBanner />
+          <Outlet />
+        </div>
       </AppShell.Main>
 
       {/* AppShell scrolls the window, so without this a new page opened at

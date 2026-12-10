@@ -15,6 +15,22 @@ body {
   margin: 0;
 }
 
+/* Content width (CLAUDE.md, "Frontend"; docs/frontend-ui.md, "Layout and
+   navigation"). --app-content-max-width caps every authenticated page's
+   content, once, in Layout (.app-content inside AppShell.Main, centred
+   beside the sidebar; Main's own padding stays outside it). Pages never
+   pick their own width. --app-readable-width is the narrower inner limit
+   for a form page or a block of prose -- never for a list. */
+:root {
+  --app-content-max-width: 1440px;
+  --app-readable-width: 720px;
+}
+
+.app-content {
+  max-width: var(--app-content-max-width);
+  margin-inline: auto;
+}
+
 /* Paper, Modal content, and the AppShell header all default their background
    to var(--mantine-color-body) (theme.colors.dark[7], near-black in dark
    mode) -- lift them one step to dark-6 so they read as distinct surfaces

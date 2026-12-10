@@ -11,7 +11,7 @@ export default function AccountPage() {
   const { data: user, isPending, isError, error } = useCurrentUser()
 
   return (
-    <Stack maw={760}>
+    <Stack maw="var(--app-readable-width)">
       <SettingsPageHeader section="account" />
 
       {isPending && <PageLoader />}
