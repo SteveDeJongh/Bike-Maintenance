@@ -13,6 +13,12 @@ import { SETTINGS_SECTIONS, SETTINGS_TAGLINE, settingsBackLink } from './setting
 // above the section when the window narrows. Each section renders its own
 // SettingsPageHeader.
 //
+// Width: menu and section sit inside Layout's content cap. A form section
+// (Account, Appearance, Service alerts) stops at --app-readable-width,
+// header included, so its Save stays beside the form; a list section
+// (Strava, Component categories, Service types, Bike types) uses the full
+// body, with only its description and notes at the readable width.
+//
 // The layout is picked from useIsMobile, which reads matchMedia
 // synchronously on the first render -- no flash of the wrong one.
 export default function SettingsLayout() {

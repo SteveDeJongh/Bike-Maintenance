@@ -23,7 +23,7 @@ export default function ServiceAlertsPage() {
 
   if (isPending || isError || !setting) {
     return (
-      <Stack>
+      <Stack maw="var(--app-readable-width)">
         <SettingsPageHeader section="service-alerts" />
         {isPending ? (
           <PageLoader />
@@ -80,7 +80,7 @@ function ServiceAlertsForm({ setting }: { setting: NotificationSetting }) {
   }
 
   return (
-    <Stack>
+    <Stack maw="var(--app-readable-width)">
       <SettingsPageHeader
         section="service-alerts"
         actions={

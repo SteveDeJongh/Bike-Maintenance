@@ -126,7 +126,7 @@ export default function ComponentCategorySettingsPage() {
         </DataList>
       )}
 
-      <Text size="xs" c="dimmed">
+      <Text size="xs" c="dimmed" maw="var(--app-readable-width)">
         Turning off Tracked stops offering a category when you set up a bike or add a part. Parts you already track keep working and keep their history.
       </Text>
 

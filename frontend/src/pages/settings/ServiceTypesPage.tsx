@@ -199,7 +199,7 @@ export default function ServiceTypesPage() {
         </DataList>
       )}
 
-      <Text size="xs" c="dimmed">
+      <Text size="xs" c="dimmed" maw="var(--app-readable-width)">
         A type in use can&apos;t be deleted.
       </Text>
 

@@ -15,7 +15,7 @@ export default function SettingsPageHeader({ section, actions }: { section: Sett
       <Title order={3} fz={20} fw={700} lh={1.3}>
         {label}
       </Title>
-      <Text size="sm" c="dimmed">
+      <Text size="sm" c="dimmed" maw="var(--app-readable-width)">
         {description}
       </Text>
     </Stack>

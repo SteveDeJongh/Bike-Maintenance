@@ -6,7 +6,7 @@ import ThemeCards from '../../components/settings/appearance/ThemeCards'
 // panel. The choice applies at once and is kept per device.
 export default function AppearancePage() {
   return (
-    <Stack>
+    <Stack maw="var(--app-readable-width)">
       <SettingsPageHeader section="appearance" />
       <Paper component="section" aria-labelledby="appearance-theme" withBorder radius="md" p="md">
         <Stack gap="md">
