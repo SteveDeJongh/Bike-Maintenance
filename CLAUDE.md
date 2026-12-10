@@ -189,6 +189,12 @@ Frontend:
 - **Responsive:** prefer CSS (`hiddenFrom`/`visibleFrom`, per-breakpoint props) over JS.
   When JS branching is truly needed, use `useIsMobile()` — never a new media query. Its
   `767.98px` boundary must stay in sync with `index.css`'s iOS-input-zoom rule.
+- **Content width is one cap:** `--app-content-max-width` (1440px, `index.css`),
+  applied once in `Layout` around `AppShell.Main`'s content and centred beside the
+  sidebar, so every new page gets it. Never give a page its own `Container`, `size`
+  or max width. The only narrower limit is `--app-readable-width` (720px), for a
+  form page or a block of prose, never a list, tile row or chart. Modals and
+  drawers aren't affected (`docs/frontend-ui.md`, "Layout and navigation").
 - **Navigation is one config:** `components/navDestinations.ts` (sidebar, mobile tabs and
   More sheet). Strava isn't a top-level page: it's Settings → Strava
   (`/settings/strava?tab=gear|rides`), always linked through `stravaSettingsPath`

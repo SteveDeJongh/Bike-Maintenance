@@ -899,6 +899,23 @@ sidebar and a mobile bottom tab bar at Mantine's `sm` breakpoint (48em /
   still needs an explicit `overflow: hidden` — a 0-height box doesn't clip
   its children by default, so the tab labels' own intrinsic line-height
   otherwise peeks out below the page on desktop.)
+- **Content width:** every authenticated page's content stops at
+  `--app-content-max-width` (1440px), defined once in `index.css` `:root` and
+  applied once in `Layout`: a `.app-content` wrapper (max-width plus
+  `margin-inline: auto`) inside `AppShell.Main`, around the email banner and the
+  `Outlet`. So a new page gets it without doing anything, and no page sets its
+  own `Container`, `size` or max width. Main's `padding="md"` stays outside the
+  cap; the header, the sidebar and the tab bar stay full width; modals and
+  drawers portal out and keep their own sizes. The cap first bites at about
+  1692px of window width (220px sidebar + 32px padding + 1440), so phones,
+  tablets and laptops never see it. Outside it is the plain body background, no
+  border or panel. Fades (TileRow, home's bike row) and sticky bars are
+  positioned inside their own boxes, so they follow the content edges.
+  `--app-readable-width` (720px) is the one narrower inner limit, for a form page
+  or a block of prose (Settings' form sections, descriptions and notes); never
+  for a list, a `TileRow` or a chart. There's no full-width opt-out: a wider
+  variant would need a per-route signal (a route `handle` read in `Layout`) and
+  nothing needs it yet.
 - **`frontend/src/components/navDestinations.ts`** is the single config
   array every nav surface reads from — `NAV_DESTINATIONS` (path, label,
   a `@tabler/icons-react` icon, an optional `tab: true` flag, and an optional
@@ -1062,6 +1079,14 @@ The tracking sections, Account and Appearance under Settings (Strava has its own
 (on a phone its actions become a full-width button) and ends with a dimmed note.
 Tags are `SettingsChips`: `TagChip` is a neutral pill, and `AllChip` is the dashed
 "all"/"none" pill.
+
+**Width** (inside the app's content cap, "Layout and navigation"): on desktop the
+section menu (220–240px) and the section body sit together inside the 1440px cap.
+A form section (Account, Appearance, Service alerts) stops at
+`--app-readable-width`, header included, so its Save stays beside the form. A list
+section (Strava, Component categories, Service types, Bike types' list and editor)
+uses the body's full width. `SettingsPageHeader`'s description and the dimmed
+notes stop at the readable width everywhere.
 
 - **Component categories** (`ComponentCategorySettingsPage`,
   `components/settings/categories/`): a `DataList` with one row per category in
