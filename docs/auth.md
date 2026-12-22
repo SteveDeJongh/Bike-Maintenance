@@ -42,7 +42,31 @@ Real login — email/password and Strava (Google designed for but deferred, see 
   login — the token is tied to the session, not to a signed-in user), caches
   it in memory, and sends it as `X-CSRF-Token` on every non-GET request
   (`frontend/src/api/client.ts`, lazily fetched on the first non-GET call of
-  a page load, not on boot). `rack-attack` (not CSRF-related, but
+  a page load, not on boot; simultaneous first writes share one in-flight
+  fetch, and a failed fetch is never cached).
+  - A rejected token is rescued in `ApplicationController` as `422 { code:
+    "invalid_csrf_token", base: ["Your session changed. Reload the page and
+    try again."] }`. The client keys off `code`, never the exception text: on
+    that 422 for a non-GET request it clears the cached token, fetches a new
+    one and retries the request **once** (safe, because Rails rejects it in
+    `verify_authenticity_token` before the action runs). A second rejection
+    is thrown like any other error. Any other 422 is never retried.
+  - `reset_session` drops the session's token, so the cached one is cleared
+    (`clearCsrfToken`, via `resettingSession` in `api/mutations.ts`) after a
+    successful login, register, logout, password reset, email verification
+    and account deletion. The retry covers what that can't see, such as
+    signing in or out in another tab.
+  - `ApplicationController#reset_session` seeds a fresh token in the same
+    response. Without it, the cookie session races: Rack writes the cookie
+    back on every request that loads the session, so a GET that read the
+    token-less post-login session before `GET /auth/csrf`, but finished after
+    it, overwrote the token and the next write 422'd
+    (`spec/requests/csrf_protection_spec.rb`).
+  - `parseApiError` (`api/errors.ts`) only reads values that are arrays of
+    strings, so `code` and Rails' own error bodies (`status`, `exception`,
+    `traces`) never reach the screen; with nothing usable left it shows
+    "Something went wrong. Please try again."
+- `rack-attack` (not CSRF-related, but
   lives at this layer too) throttles `/auth/login`, `/auth/register`,
   `/auth/password/forgot`, and `/auth/email/resend` by IP and (for
   login/forgot-password) by email — `config/initializers/rack_attack.rb`

@@ -12,16 +12,55 @@ export class ApiError extends Error {
 }
 
 // Cached in memory, not persisted -- fetched lazily on the first non-GET
-// request of a page load (or re-fetched if a prior one is ever rejected).
-// Tied to the session, not to a signed-in user, so this works before login
-// too (see Auth::CsrfController).
+// request of a page load. Tied to the session, not to a signed-in user, so
+// this works before login too (see Auth::CsrfController). Every sign-in and
+// sign-out resets the session and with it the token, so the auth mutations
+// call clearCsrfToken() once they succeed. A token that goes stale some other
+// way (signing in or out in another tab) gets one refetch-and-retry in
+// request(), keyed off the API's `invalid_csrf_token` code.
 let csrfToken: string | null = null
+// Shared by simultaneous first writes so they fetch the token once. Never
+// holds a failed fetch: it's cleared when the fetch settles.
+let csrfTokenRequest: Promise<string> | null = null
+
+export function clearCsrfToken() {
+  csrfToken = null
+}
+
+function getCsrfToken(): Promise<string> {
+  if (csrfToken) return Promise.resolve(csrfToken)
+  csrfTokenRequest ??= fetchCsrfToken().finally(() => {
+    csrfTokenRequest = null
+  })
+  return csrfTokenRequest
+}
 
 async function fetchCsrfToken(): Promise<string> {
   const res = await fetch(`${API_BASE_URL}/auth/csrf`, { credentials: 'include' })
-  const body = (await res.json()) as { csrf_token: string }
-  csrfToken = body.csrf_token
-  return csrfToken
+  const body = await readJson(res)
+  if (!res.ok) throw new ApiError(res.status, body)
+  const token = (body as { csrf_token?: unknown } | null)?.csrf_token
+  if (typeof token !== 'string' || !token) throw new ApiError(res.status, body)
+  csrfToken = token
+  return token
+}
+
+function isInvalidCsrfToken(res: Response, body: unknown): boolean {
+  return (
+    res.status === 422 &&
+    typeof body === 'object' &&
+    body !== null &&
+    (body as { code?: unknown }).code === 'invalid_csrf_token'
+  )
+}
+
+async function readJson(res: Response): Promise<unknown> {
+  try {
+    return await res.json()
+  } catch {
+    // non-JSON or empty error body (e.g. a 404 with no rescue_from)
+    return null
+  }
 }
 
 // Registered once by RequireAuth so a 401 on any request (session expired,
@@ -36,39 +75,48 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method ?? 'GET').toUpperCase()
+  const isWrite = method !== 'GET'
 
-  if (method !== 'GET' && !csrfToken) {
-    await fetchCsrfToken()
+  const send = async () => {
+    const token = isWrite ? await getCsrfToken() : null
+    return fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { 'X-CSRF-Token': token } : {}),
+        ...options.headers,
+      },
+    })
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(method !== 'GET' && csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
-      ...options.headers,
-    },
-  })
+  let res = await send()
+  let body = res.ok ? null : await readJson(res)
+
+  // Rails rejects a stale token before the action runs, so nothing was
+  // written and retrying once with a fresh token is safe. A second
+  // rejection is thrown like any other error.
+  if (isWrite && isInvalidCsrfToken(res, body)) {
+    clearCsrfToken()
+    res = await send()
+    body = res.ok ? null : await readJson(res)
+  }
 
   if (res.status === 401 && !path.startsWith('/auth/')) {
     onUnauthorized?.()
   }
 
   if (!res.ok) {
-    let body: unknown = null
-    try {
-      body = await res.json()
-    } catch {
-      // non-JSON or empty error body (e.g. a 404 with no rescue_from)
-    }
     throw new ApiError(res.status, body)
   }
 
-  if (res.status === 204 || res.status === 202) {
-    return undefined as T
-  }
+  return parseSuccess<T>(res)
+}
 
+function parseSuccess<T>(res: Response): Promise<T> {
+  if (res.status === 204 || res.status === 202) {
+    return Promise.resolve(undefined as T)
+  }
   return res.json() as Promise<T>
 }
 

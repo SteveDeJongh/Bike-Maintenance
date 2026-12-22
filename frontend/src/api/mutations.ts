@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { apiDelete, apiPatch, apiPost, apiPut } from './client'
+import { apiDelete, apiPatch, apiPost, apiPut, clearCsrfToken } from './client'
 import { BIKE_CHANGE_GROUPS, invalidate, RIDE_DATA_GROUPS } from './invalidation'
 import type {
   Bike,
@@ -24,6 +24,15 @@ import { maintenanceAlertScopeParams } from './queries'
 
 // Auth
 
+// Every sign-in and sign-out resets the server session, and with it the CSRF
+// token, so the cached one is dropped as soon as the request succeeds and the
+// next write fetches a fresh one (docs/auth.md, "Authentication").
+async function resettingSession<T>(request: Promise<T>): Promise<T> {
+  const result = await request
+  clearCsrfToken()
+  return result
+}
+
 export interface RegisterPayload {
   name: string
   email: string
@@ -33,7 +42,7 @@ export interface RegisterPayload {
 export function useRegister() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (values: RegisterPayload) => apiPost<User>('/auth/register', { user: values }),
+    mutationFn: (values: RegisterPayload) => resettingSession(apiPost<User>('/auth/register', { user: values })),
     onSuccess: (user) => queryClient.setQueryData(['me'], user),
   })
 }
@@ -46,7 +55,7 @@ export interface LoginPayload {
 export function useLogin() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (values: LoginPayload) => apiPost<User>('/auth/login', values),
+    mutationFn: (values: LoginPayload) => resettingSession(apiPost<User>('/auth/login', values)),
     onSuccess: (user) => queryClient.setQueryData(['me'], user),
   })
 }
@@ -54,7 +63,7 @@ export function useLogin() {
 export function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => apiDelete('/auth/logout'),
+    mutationFn: () => resettingSession(apiDelete('/auth/logout')),
     onSuccess: () => queryClient.clear(),
   })
 }
@@ -75,7 +84,7 @@ export interface ResetPasswordPayload {
 export function useResetPassword() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (values: ResetPasswordPayload) => apiPost<User>('/auth/password/reset', values),
+    mutationFn: (values: ResetPasswordPayload) => resettingSession(apiPost<User>('/auth/password/reset', values)),
     onSuccess: (user) => queryClient.setQueryData(['me'], user),
   })
 }
@@ -83,7 +92,7 @@ export function useResetPassword() {
 export function useVerifyEmail() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (token: string) => apiPost<User>('/auth/email/verify', { token }),
+    mutationFn: (token: string) => resettingSession(apiPost<User>('/auth/email/verify', { token })),
     onSuccess: (user) => queryClient.setQueryData(['me'], user),
   })
 }
@@ -123,7 +132,7 @@ export function useUpdateMyPassword() {
 export function useDeleteAccount() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (password?: string) => apiDelete('/me', password ? { password } : undefined),
+    mutationFn: (password?: string) => resettingSession(apiDelete('/me', password ? { password } : undefined)),
     onSuccess: () => queryClient.clear(),
   })
 }

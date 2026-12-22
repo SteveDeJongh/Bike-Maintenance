@@ -57,7 +57,7 @@ describe('editing', () => {
   it('shows the 422 that names the components, or a fallback', () => {
     const rejected = new ApiError(422, { base: ['Chain S1, Cassette would no longer be eligible at that time'] })
     expect(sessionEditError(rejected)).toBe('Chain S1, Cassette would no longer be eligible at that time')
-    expect(sessionEditError(new ApiError(500, null))).toBe('Request failed: 500')
+    expect(sessionEditError(new ApiError(500, null))).toBe('Something went wrong. Please try again.')
   })
 
   it('words the move hint and the delete confirm', () => {

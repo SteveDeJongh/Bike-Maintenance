@@ -15,8 +15,28 @@ class ApplicationController < ActionController::API
 
   before_action :require_authentication
 
+  # The frontend keys its one token refetch-and-retry off `code`, so it never
+  # has to match the exception's text (docs/auth.md, "Authentication").
+  # Rails rejects the request in verify_authenticity_token, before the action
+  # runs, so nothing was written and the retry is safe.
+  rescue_from ActionController::InvalidAuthenticityToken do
+    render json: { code: "invalid_csrf_token", base: ["Your session changed. Reload the page and try again."] },
+           status: :unprocessable_content
+  end
+
   def current_user
     @current_user ||= User.find_by(id: session[:user_id])
+  end
+
+  # Every sign-in/sign-out path calls reset_session, which drops the session's
+  # CSRF token. Seed a fresh one in the same response, so the session never
+  # exists without one. Otherwise the cookie session races: a GET that read
+  # the token-less session before GET /auth/csrf, but finished after it,
+  # writes it back over the one holding the new token (Rack writes the cookie
+  # back on every request that loads the session), and the next write 422s.
+  def reset_session
+    super
+    real_csrf_token
   end
 
   private
