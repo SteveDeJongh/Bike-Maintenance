@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   bikeTileTotals,
   bikesHeaderLine,
+  compareLastRidden,
   isBikeCardSort,
   isBikesView,
   moreComponentsLine,
@@ -58,6 +59,32 @@ describe('saved view values', () => {
     expect(isBikesView('grid')).toBe(false)
     expect(isBikeCardSort('last_ridden')).toBe(true)
     expect(isBikeCardSort(undefined)).toBe(false)
+  })
+})
+
+describe('compareLastRidden', () => {
+  // Newest first and never-ridden last are covered by sortBikeCards' Last
+  // ridden case below; these are the ties.
+  const names = (bikes: { name: string; last_ride_on: string | null }[]) => [...bikes].sort(compareLastRidden).map((b) => b.name)
+
+  it('orders bikes ridden at the same time by name', () => {
+    expect(
+      names([
+        { name: 'Soloist', last_ride_on: '2026-11-20T10:00:00Z' },
+        { name: 'Aspero', last_ride_on: '2026-11-20T10:00:00Z' },
+        { name: 'Older', last_ride_on: '2026-11-01T10:00:00Z' },
+      ]),
+    ).toEqual(['Aspero', 'Soloist', 'Older'])
+  })
+
+  it('orders never-ridden bikes by name, after every ridden one', () => {
+    expect(
+      names([
+        { name: 'Zed', last_ride_on: null },
+        { name: 'Alpha', last_ride_on: null },
+        { name: 'Ridden', last_ride_on: '2020-01-01T10:00:00Z' },
+      ]),
+    ).toEqual(['Ridden', 'Alpha', 'Zed'])
   })
 })
 

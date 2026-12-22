@@ -329,9 +329,11 @@ genuine data-model change deliberately not made speculatively here.
   "Off the bike: …" line — so a replaced tire left un-retired no longer reads as a
   rotation. Footer:
   an outline "Log service" (`BatchServiceModal`), pinned to the bottom.
-- **`BikeCards`** — "Bikes" with "N bikes · sorted by most urgent" and "Manage
-  bikes →". `sortBikesByUrgency`: most due components, then most warning, then most
-  recent ride (never-ridden last), then name — frontend-only, no API order. Desktop:
+- **`BikeCards`** — "Bikes" with "N bikes · sorted by last ridden" and "Manage
+  bikes →". A sorted copy by `compareLastRidden` (`components/bikes/bikesList.ts`,
+  the Bikes page's Last ridden sort): most recent ride first, never-ridden last,
+  ties A–Z by name — frontend-only, no API order. Urgency doesn't move a card; its
+  due/soon chips flag it. Desktop:
   a flex track with `overflow-x: auto` and `scroll-snap-type: x mandatory`, cards
   `flex: 0 0 420px` with `scroll-snap-align: start` (a single bike stays 420px),
   sharing one height (stretch). `useHorizontalOverflow(ref, resetKey)`

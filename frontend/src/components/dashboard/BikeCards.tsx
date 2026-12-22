@@ -5,13 +5,15 @@ import { Link } from 'react-router-dom'
 import BikeCard from './BikeCard'
 import { useHorizontalOverflow } from '../../hooks/useHorizontalOverflow'
 import { useIsMobile } from '../../hooks/useIsMobile'
-import { sortBikesByUrgency } from '../../utils/bikeCard'
 import type { DashboardBike } from '../../types/models'
 import { stravaSettingsPath } from '../../utils/stravaPaths'
+import { compareLastRidden } from '../bikes/bikesList'
 
 const CARD_WIDTH = 420
 
-// Bikes, most urgent first. On desktop a horizontal, snap-scrolling row of
+// Bikes, most recently ridden first (never-ridden last, ties A-Z), the same
+// compareLastRidden as the Bikes page's Last ridden sort; each card's due/soon
+// chips still flag what needs attention. On desktop a horizontal, snap-scrolling row of
 // fixed-width cards (one bike stays 420px rather than stretching), sharing
 // one height, with arrows and a right-edge fade while more is to the right.
 // On a phone the cards stay stacked full-width.
@@ -19,7 +21,7 @@ export default function BikeCards({ bikes }: { bikes: DashboardBike[] }) {
   const isMobile = useIsMobile()
   const trackRef = useRef<HTMLDivElement>(null)
   const { overflowing, atStart, atEnd, scrollByItem } = useHorizontalOverflow(trackRef, `${bikes.length}-${isMobile}`)
-  const sorted = sortBikesByUrgency(bikes)
+  const sorted = [...bikes].sort(compareLastRidden)
 
   return (
     <Stack gap="md">
@@ -28,7 +30,7 @@ export default function BikeCards({ bikes }: { bikes: DashboardBike[] }) {
           <Title order={3}>Bikes</Title>
           {bikes.length > 0 && (
             <Text size="sm" c="dimmed">
-              {bikes.length} {bikes.length === 1 ? 'bike' : 'bikes'} · sorted by most urgent
+              {bikes.length} {bikes.length === 1 ? 'bike' : 'bikes'} · sorted by last ridden
             </Text>
           )}
         </Group>

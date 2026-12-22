@@ -92,9 +92,9 @@ export function rotationGroups(
 }
 
 // Most urgent first: most due components, then most warning components,
-// then the most recent ride (bikes never ridden last), then name. The one
-// ordering Home's bike row and the Bikes page's "Most urgent" share;
-// countsOf supplies each bike's { due, warning }.
+// then the most recent ride (bikes never ridden last), then name. The Bikes
+// page's "Most urgent" card sort; countsOf supplies each bike's
+// { due, warning }.
 export function sortByUrgency<T extends { name: string; last_ride_on: string | null }>(
   bikes: T[],
   countsOf: (bike: T) => { due: number; warning: number },
@@ -119,9 +119,3 @@ export function lastRideLine(bike: { last_ride_on: string | null; last_ride_acti
   return bike.last_ride_activity_type ? `Last ride ${date} · ${formatSportType(bike.last_ride_activity_type)}` : `Last ride ${date}`
 }
 
-// Home's bikes, counted from their mounted components.
-export function sortBikesByUrgency<T extends { name: string; last_ride_on: string | null; mounted: Pick<DashboardMountedComponent, 'service_status'>[] }>(
-  bikes: T[],
-): T[] {
-  return sortByUrgency(bikes, (bike) => bikeStatusCounts(bike.mounted))
-}

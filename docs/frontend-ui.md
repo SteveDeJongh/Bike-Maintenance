@@ -240,8 +240,9 @@ the same.
       `formatShortDate`, which Home's panels share), pinned to the card's bottom.
       Grid items stretch, so cards in a row match in height and their last-ride
       lines line up.
-  - **Sorts** (`sortBikeCards`): Most urgent is Home's `sortByUrgency` on
-    `status_counts`; Last ridden is newest first; Distance is highest first; Name is
+  - **Sorts** (`sortBikeCards`): Most urgent is `sortByUrgency` (`utils/bikeCard.ts`)
+    on `status_counts`; Last ridden is `compareLastRidden`, newest first (Home's
+    bike cards use the same order); Distance is highest first; Name is
     A–Z.
   - **`AddBikeCard`** closes the grid: a button that opens the new-bike modal, with a
     separate link to the Strava gear tab.

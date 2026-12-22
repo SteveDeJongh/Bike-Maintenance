@@ -71,8 +71,8 @@ export function compareLastRidden(a: Pick<BikeWithStats, 'name' | 'last_ride_on'
   return (ra === rb ? 0 : rb > ra ? 1 : -1) || a.name.localeCompare(b.name)
 }
 
-// The card grid's order. Most urgent is Home's ordering (sortByUrgency) on
-// the list's status_counts; Last ridden is newest first (never ridden
+// The card grid's order. Most urgent is sortByUrgency on the list's
+// status_counts; Last ridden is newest first (never ridden
 // last); Distance is highest first; Name is A-Z. Ties fall back to name.
 export function sortBikeCards<T extends SortableBike>(bikes: T[], sort: BikeCardSort): T[] {
   if (sort === 'urgent') return sortByUrgency(bikes, (bike) => bike.status_counts)
