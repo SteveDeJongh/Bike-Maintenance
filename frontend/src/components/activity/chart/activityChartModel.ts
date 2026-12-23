@@ -142,6 +142,26 @@ export function spansYears(data: Pick<ActivityChartResponse, 'from' | 'to'>): bo
   return data.from.slice(0, 4) !== data.to.slice(0, 4)
 }
 
+// --- values above the bars (an optional mode, in place of the y-axis) ---
+
+// Each bar needs about this much room for its value; narrower bars (All on
+// an old bike, or a phone) get the y-axis instead.
+export const MIN_VALUE_LABEL_SLOT = 36
+
+export function valueLabelsFit(plotWidth: number, bucketCount: number): boolean {
+  return bucketCount > 0 && plotWidth / bucketCount >= MIN_VALUE_LABEL_SLOT
+}
+
+// A bar's value with no unit ("780"): km, hours or rides, whole numbers
+// except hours on daily bars (one decimal) and anything under 1. Nothing
+// for zero.
+export function barValueLabel(value: number, measure: ActivityChartMeasure, unit: ChartBucketUnit): string {
+  if (!(value > 0)) return ''
+  const amount = measure === 'distance' ? value / 1000 : measure === 'time' ? value / 3600 : value
+  const decimals = (measure === 'time' && unit === 'day') || amount < 1 ? 1 : 0
+  return amount.toLocaleString(undefined, { maximumFractionDigits: decimals })
+}
+
 // --- tooltip ---
 
 export function tooltipTitle(bucket: ActivityChartBucket, unit: ChartBucketUnit): string {

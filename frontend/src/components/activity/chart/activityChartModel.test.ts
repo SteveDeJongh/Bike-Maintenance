@@ -14,6 +14,8 @@ import {
   thinTicks,
   tooltipRows,
   tooltipTitle,
+  barValueLabel,
+  valueLabelsFit,
 } from './activityChartModel'
 import { bikeColor, NO_BIKE_COLOR } from '../../charts/bikeColor'
 import type { ActivityChartBucket, ActivityChartResponse, ActivityChartSeries } from '../../../types/models'
@@ -235,5 +237,23 @@ describe('bucketActivityUrl', () => {
   it('crosses a month and a year', () => {
     const newYear: ActivityChartBucket = { start: '2025-12-29', end: '2026-01-05', partial: false, values: {} }
     expect(bucketActivityUrl(newYear, null, weekly)).toBe('/activity?kinds=ride&from=2025-12-29&to=2026-01-04')
+  })
+})
+
+describe('values above the bars', () => {
+  it('fit at 36px a bar or more', () => {
+    expect(valueLabelsFit(12 * 36, 12)).toBe(true)
+    expect(valueLabelsFit(12 * 35, 12)).toBe(false)
+    expect(valueLabelsFit(500, 0)).toBe(false)
+  })
+
+  it('shows km, hours and rides without a unit, and nothing for zero', () => {
+    expect(barValueLabel(780_400, 'distance', 'month')).toBe('780')
+    expect(barValueLabel(1_240_000, 'distance', 'month')).toBe((1240).toLocaleString())
+    expect(barValueLabel(0, 'distance', 'day')).toBe('')
+    expect(barValueLabel(450, 'distance', 'day')).toBe((0.5).toLocaleString())
+    expect(barValueLabel(5 * 3600 + 1800, 'time', 'day')).toBe((5.5).toLocaleString())
+    expect(barValueLabel(42 * 3600 + 1800, 'time', 'month')).toBe('43')
+    expect(barValueLabel(3, 'rides', 'month')).toBe('3')
   })
 })

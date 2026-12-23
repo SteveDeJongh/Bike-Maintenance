@@ -1,11 +1,12 @@
 import "@mantine/charts/styles.css";
 import { useEffect, useMemo, useRef, type KeyboardEvent } from "react";
 import { BarChart } from "@mantine/charts";
-import { useActiveTooltipLabel } from "recharts";
+import { Rectangle, useActiveTooltipLabel, type LabelProps, type RectangleProps } from "recharts";
 import { Box, ColorSwatch, Group, Paper, Stack, Text } from "@mantine/core";
 import { useElementSize } from "@mantine/hooks";
 import {
   axisLabel,
+  barValueLabel,
   bucketTotal,
   chartRows,
   MEASURES,
@@ -16,6 +17,7 @@ import {
   thinTicks,
   tooltipRows,
   tooltipTitle,
+  valueLabelsFit,
   type ActivityChartMeasure,
 } from "./activityChartModel";
 import type { BikeColorOf } from "../../charts/bikeColor";
@@ -33,6 +35,20 @@ import type {
 
 const Y_AXIS_WIDTH = 64;
 const MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
+// Room above the tallest bar for its value, and to the right of the plot
+// for the average's "avg 520 km", so neither sits on the bars.
+const VALUE_LABEL_TOP = 22;
+const AVERAGE_LABEL_WIDTH = 88;
+// The current partial bucket's bar, when dimPartial is set.
+const PARTIAL_OPACITY = 0.45;
+// Text over the plot gets a halo in the page's colour, so a value or the
+// average's label stays readable where it crosses the dashed line.
+const HALO = {
+  stroke: "var(--mantine-color-body)",
+  strokeWidth: 3,
+  strokeLinejoin: "round" as const,
+  paintOrder: "stroke",
+};
 
 export interface ActivityChartProps {
   height: number;
@@ -47,6 +63,18 @@ export interface ActivityChartProps {
     bucket: ActivityChartBucket,
     seriesKey: string | null,
   ) => void;
+  // The rest are optional and for a single-series chart (the bike page's);
+  // Activity and Home pass none of them.
+  // A dashed, dimmed line at this value, with "avg 520 km" at its right end.
+  average?: number | null;
+  // Draws partial buckets (the current month) lighter.
+  dimPartial?: boolean;
+  // Each bar's value above it ("780") in place of the y-axis, when the bars
+  // are wide enough for it (valueLabelsFit); otherwise the y-axis as usual.
+  valueLabels?: boolean;
+  // false leaves the series rows out of the tooltip (one series would only
+  // repeat the total).
+  tooltipSeriesRows?: boolean;
 }
 
 export default function ActivityChart({
@@ -55,10 +83,23 @@ export default function ActivityChart({
   measure,
   colorOf,
   onBucketClick,
+  average = null,
+  dimPartial = false,
+  valueLabels = false,
+  tooltipSeriesRows = true,
 }: ActivityChartProps) {
   const { ref, width } = useElementSize();
+  const marginRight = average != null ? AVERAGE_LABEL_WIDTH : MARGIN.right;
+  const innerWidth = width - MARGIN.left - marginRight;
+  const labelsShown =
+    valueLabels && valueLabelsFit(innerWidth, data.buckets.length);
+  const margin = {
+    ...MARGIN,
+    right: marginRight,
+    top: labelsShown ? VALUE_LABEL_TOP : MARGIN.top,
+  };
   const plotWidth = Math.max(
-    width - Y_AXIS_WIDTH - MARGIN.left - MARGIN.right,
+    innerWidth - (labelsShown ? 0 : Y_AXIS_WIDTH),
     120,
   );
   const rows = useMemo(() => chartRows(data, measure), [data, measure]);
@@ -71,7 +112,35 @@ export default function ActivityChart({
     () => new Map(data.buckets.map((bucket) => [bucket.start, bucket])),
     [data],
   );
-  const { axis } = MEASURES[measure];
+  const { axis, format } = MEASURES[measure];
+
+  function renderValueLabel({ x, y, width: barWidth, value }: LabelProps) {
+    const text = barValueLabel(Number(value), measure, data.bucket);
+    if (!text) return null;
+    return (
+      <text
+        x={Number(x) + Number(barWidth) / 2}
+        y={Number(y) - 6}
+        textAnchor="middle"
+        fontSize={11}
+        fill="var(--mantine-color-dimmed)"
+        {...HALO}
+      >
+        {text}
+      </text>
+    );
+  }
+
+  function renderBar(shapeProps: RectangleProps & { payload?: { start?: string } }) {
+    const start = shapeProps.payload?.start;
+    const partial = start ? bucketsByStart.get(start)?.partial : false;
+    return (
+      <Rectangle
+        {...shapeProps}
+        fillOpacity={partial ? PARTIAL_OPACITY : shapeProps.fillOpacity}
+      />
+    );
+  }
 
   // Which bucket the tooltip is on (hover or the arrow keys), and which
   // segment a click landed on: a Bar's onClick runs before the click
@@ -110,7 +179,8 @@ export default function ActivityChart({
         dataKey="start"
         type="stacked"
         withLegend={false}
-        gridAxis="y"
+        withYAxis={!labelsShown}
+        gridAxis={labelsShown ? "none" : "y"}
         tickLine="none"
         maxBarWidth={48}
         series={data.series.map((s) => ({
@@ -120,13 +190,34 @@ export default function ActivityChart({
         }))}
         barProps={(s) => ({
           isAnimationActive: false,
+          shape: dimPartial ? renderBar : undefined,
           onClick: onBucketClick
             ? () => {
                 clickedSeries.current = s.name;
               }
             : undefined,
         })}
-        barChartProps={{ margin: MARGIN }}
+        barChartProps={{ margin }}
+        withBarValueLabel={labelsShown}
+        valueLabelProps={{ content: renderValueLabel }}
+        referenceLines={
+          average != null
+            ? [
+                {
+                  y: average,
+                  stroke: "var(--mantine-color-dimmed)",
+                  strokeDasharray: "4 4",
+                  label: {
+                    value: `avg ${format(average)}`,
+                    position: "right",
+                    fontSize: 11,
+                    fill: "var(--mantine-color-dimmed)",
+                    ...HALO,
+                  },
+                },
+              ]
+            : undefined
+        }
         xAxisProps={{
           ticks,
           interval: 0,
@@ -155,6 +246,7 @@ export default function ActivityChart({
                 measure={measure}
                 colorOf={colorOf}
                 clickable={Boolean(onBucketClick)}
+                withSeries={tooltipSeriesRows}
               />
             ) : null;
           },
@@ -186,14 +278,18 @@ function BucketTooltip({
   measure,
   colorOf,
   clickable,
+  withSeries,
 }: {
   data: ActivityChartResponse;
   bucket: ActivityChartBucket;
   measure: ActivityChartMeasure;
   colorOf: BikeColorOf;
   clickable: boolean;
+  withSeries: boolean;
 }) {
-  const rows = tooltipRows(bucket, data.series, measure, colorOf);
+  const rows = withSeries
+    ? tooltipRows(bucket, data.series, measure, colorOf)
+    : [];
   const partial = partialLabel(bucket, data.bucket);
   const { format } = MEASURES[measure];
 

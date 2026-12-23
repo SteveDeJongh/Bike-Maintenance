@@ -13,6 +13,7 @@ import {
   BIKE_CHART_RANGE_LABELS,
   BIKE_CHART_RANGES,
   bikeBucketUrl,
+  bikeChartAverage,
   bikeChartEmptyMessage,
   bikeChartRequest,
   bikeChartSubtitle,
@@ -77,6 +78,10 @@ export default function BikeDistanceCard({ bike }: { bike: Pick<BikeDetail, 'id'
             data={data}
             measure={measure}
             colorOf={primaryColor}
+            average={bikeChartAverage(data, measure)}
+            dimPartial
+            valueLabels
+            tooltipSeriesRows={false}
             onBucketClick={(clicked) => navigate(bikeBucketUrl(clicked, bike.id, data))}
           />
         )}
