@@ -254,9 +254,9 @@ Frontend:
 ## Current phase
 
 Phase 5, Polish. Remaining work: deploy, charts (the component page's service chart,
-the Activity chart, home's weekly chart and the bike page's distance chart are in; the
-bike page's component timeline and Trends are next, on `components/charts/`, with bike
-colours from `useBikeColor`). The app syncs Strava automatically
+the Activity chart, home's weekly chart, and the bike page's distance chart and
+component timeline are in; Trends is the only one left, on `components/charts/`, with
+bike colours from `useBikeColor`). The app syncs Strava automatically
 when opened or brought to the front, if the last sync is over 30 minutes old
 (`useAutoSync`, "Automatic sync" in `docs/strava.md`). Once deployed and
 subscribed, webhooks push ride creates, edits and deletes, and the automatic sync

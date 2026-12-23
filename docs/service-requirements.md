@@ -399,6 +399,8 @@ this bike" gets computed and how the batch logger itself works.
   bike comes from `ComponentAssignment.last_ended_by_component(user, at:)`
   — one `DISTINCT ON` query, the same lookup behind `GET /components`'
   `last_bike` — not a query per candidate
+- **`GET /bikes/:id/timeline_services`** (the bike page's component timeline): see
+  "Bike page" in `docs/frontend-ui.md` (Data).
 - **`GET /bikes/:id/serviceable_components?at=<iso8601>`** (`BikesController`,
   same home as the existing `:rides` member action) returns `{ mounted: [...],
   off_bike: [...] }`, each component with its **enabled** service requirements

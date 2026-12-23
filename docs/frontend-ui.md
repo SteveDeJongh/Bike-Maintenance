@@ -591,11 +591,80 @@ what's due stays near the top.
   - **Phone:** the same rows stacked: category, pill, wear, and the fields on one
     dimmed line.
 - **Service & component history** (`BikeServiceHistorySection`): "Latest 5 of each",
-  with the two cards below side by side (each `flex: 1 1 460px`, wrapping).
+  the component timeline full width, then the two cards below side by side (each
+  `flex: 1 1 460px`, wrapping).
   - **Folded:** "18 services · 22 component changes" (`serviceHistoryFoldedSummary`).
     Services is the service feed's `kind_counts.service`. The section and
     `BikeServiceCard` both use `bikeServiceFeedParams`, so it's one cached request,
     which still runs while folded. Changes is `historyRows(...).length`.
+- **`ComponentTimelineCard`** (`componentTimelineModel.ts`, `timelineColors.ts`): one
+  row per slot with a bar per installation over time. Positioned elements, not
+  Recharts. Not on a phone (below `sm`, where Component history covers it) and not for
+  a bike with no installations; neither renders it, so neither fetches.
+  - **Data:** `bike.component_assignments` (with `distance_meters`) and
+    `bike_component_slots` from `GET /bikes/:id`, and `GET /bikes/:id/timeline_services`
+    (`useBikeTimelineServices`, see Data below) for markers and the detail strip. The
+    section unmounts it when folded, so that request doesn't run then.
+  - **Range:** 6 mo (default) | 1 yr | All (`timelineRange`). The right edge is now, or
+    for a retired bike the end of its `retired_on` day, where its open installations
+    stop. 6 mo and 1 yr count calendar months back from it (the day clamped to the
+    month's end); All starts at the bike's earliest installation. The range and the
+    Show services switch are remembered per device and shared by all bikes
+    (`BIKE_TIMELINE_STORAGE_KEYS` in `bikeSectionsModel.ts`, `readTimelineView`).
+  - **Rows** (`buildTimeline`): one per tracked slot, plus one for a category with
+    installations in range but no slot (named "(no longer tracked)" in its bars'
+    aria-labels). A category is split into "Cassette · Outdoor" and "Cassette · Indoor"
+    when it has an indoor side (an `indoor_only` installation or slot) and an outdoor
+    side (a `both` or `outdoor_only` installation, or an `outdoor_only` slot), over all
+    time so rows don't change with the range. A `both` installation from before the
+    split goes Outdoor. The assignment validations keep a row's bars from overlapping.
+  - **Changed or unchanged:** a row changed when an installation starts or ends inside
+    the range, `from < moment <= to`, counting distinct moments, so a swap is one
+    change and a removal with nothing after it is one. On All the start of each row's
+    first installation (the original part) isn't a change. Changed rows come first,
+    most changes first, then the bike page's category order (`useAllCategories`,
+    Outdoor before Indoor); unchanged rows follow in category order.
+  - **Header:** "Component timeline" over a dimmed "8 changes in 3 of 14 slots since
+    Jun 22, 2026" (`timelineSummary`). On the right, the Show services pill (off by
+    default; on, "Services · 24", counting the markers shown) and the 6 mo | 1 yr | All
+    switch.
+  - **Changed rows:** the slot name (120px) and a 32px track. Each bar is a `<button>`
+    showing the component's label and the whole installation's distance on this bike,
+    even when the range cuts it. The track is measured: `barContent` (with a canvas
+    `measureText` at the bar's font) picks label and distance, the label alone, or just
+    the colour, so a label is never cut off. A gap shows the empty track; a very short
+    installation is at least a 4px sliver. Clicking opens `AssignmentDetailModal`
+    through the section's `onOpenAssignment`; the aria-label names the slot, component,
+    dates and distance (`barAriaLabel`).
+  - **The fold line:** a `<button aria-expanded>` reading "11 slots unchanged", their
+    names (truncated) and Show all. Open, the unchanged rows follow, 24px and quieter
+    (dimmed names), an empty slot as an empty track, and the button says Hide. It
+    starts folded on each visit. With nothing unchanged there's no line; with nothing
+    changed, "No component changes in this range" sits above it.
+  - **Time axis** under the last row: `timeTicks` (`components/charts/timeAxis.ts`) on
+    the measured track, with "Today" (or the retirement date) at the right edge and any
+    tick too close to it dropped.
+  - **Service markers** (Show services on): small diamonds on a row's top edge, on
+    unchanged rows too when they're open (`serviceMarkers`). Decorative: they take no
+    clicks and are hidden from screen readers. Clusters may overlap.
+  - **The detail strip** at the bottom of the card, a fixed line: "Chain S2 · Aug 22 –
+    Oct 3 · 940 km on this bike · 5 services" (`barDetail`) for the bar last pointed
+    at or focused, kept after the pointer leaves. It starts on the top row's latest
+    installation (`defaultDetailBar`). This replaces a tooltip, and it's how a bar too
+    narrow for its label is read.
+  - **Colours** (`timelineColors.ts`): in a rotating category
+    (`ComponentCategorySetting#rotates`) each component has its own colour, from a
+    palette that starts with primary shades and alternates dark and light (`radar-8`,
+    `radar-3`, `indigo-8`, `cyan-3`, `grape-8`, `yellow-3`), each with a white or
+    black label. Slots are given in order of each component's first installation on
+    this bike, so a colour never changes with the range. Everything else is grey,
+    which differs by scheme (`ComponentTimelineCard.module.css`: `gray-3` with black
+    text, `dark-4` with `dark-0` in dark mode). Every pair is at least 4.5:1, checked
+    against the theme's real values in `timelineColors.test.ts` (the custom scales live
+    in `src/themeColors.ts` for that). Bars have a 1px `default-border` edge, since
+    light bars are faint against the card. The distance on a bar is a lighter weight,
+    never dimmed. A legend names the rotating components shown, plus "Everything
+    else"; there's none when nothing rotates.
 - **`BikeRidesSection`:** "Rides", "N on this bike", and "Open in Activity →"
   (`activityUrl`). Folded: "214 on this bike · last ride today" (`ridesSummary`;
   today, yesterday, or `formatShortDate`). The list is a child component, so a folded
@@ -622,6 +691,18 @@ what's due stays near the top.
     items.
   - **`overview.mounted` and `overview.off_bike`** come from `Bikes::CardComponents`.
   - **Both builders** are the same ones Home's `GET /dashboard` uses.
+  - **`GET /bikes/:id/timeline_services`** (`BikesController#timeline_services`,
+    `Bikes::TimelineServices`): every service on a component while that component was
+    installed on this bike, an assignment on the bike with `started_at <=
+    performed_at < ended_at` (or still open), as `[{ id, component_id,
+    component_assignment_id, performed_at, service_type_name }]`. A service done while
+    the part was off the bike isn't included; it belongs on the component's page. One
+    query, through `current_user.bikes` (another user's bike 404s), not paginated. One
+    component can't have two overlapping installations on one bike, so a service
+    matches once; the lateral join keeps `Maintenance::EventBikeSql`'s latest-started
+    pick as a guard. A shared trainer cassette on two bikes at once shows its services
+    on both bikes' timelines. Its key, `['bike_timeline_services', id]`, is in the
+    `history` and `setup` invalidation groups.
 
 ## Maintenance page
 
