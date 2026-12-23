@@ -18,6 +18,13 @@ export const BIKE_CHART_STORAGE_KEYS = {
   range: 'bikePage.chart.range',
 } as const
 
+// The component timeline's range and Show services switch, remembered per
+// device and shared by every bike.
+export const BIKE_TIMELINE_STORAGE_KEYS = {
+  range: 'bikePage.timeline.range',
+  services: 'bikePage.timeline.services',
+} as const
+
 export function bikeServiceFeedParams(bikeId: number, tz: string): ActivityFeedFilters {
   return { kinds: ['service'], bikeId, tz, order: 'desc', sort: 'date' }
 }
