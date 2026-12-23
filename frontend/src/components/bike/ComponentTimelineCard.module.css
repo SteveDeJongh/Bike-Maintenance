@@ -1,0 +1,55 @@
+/* The component timeline's bars and tracks (docs/frontend-ui.md, "Bike page").
+   A rotating component's bar gets its palette colours inline
+   (timelineColors.ts); every other bar is grey, which differs by colour
+   scheme, so it lives here. Each pair keeps its label at 4.5:1 or more
+   (timelineColors.test.ts). */
+
+.track {
+  position: relative;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-gray-1);
+}
+
+[data-mantine-color-scheme='dark'] .track {
+  background: var(--mantine-color-dark-5);
+}
+
+.bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.bar:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.grey {
+  background: var(--mantine-color-gray-3);
+  color: var(--mantine-color-black);
+}
+
+[data-mantine-color-scheme='dark'] .grey {
+  background: var(--mantine-color-dark-4);
+  color: var(--mantine-color-dark-0);
+}
+
+/* Lighter weight only: dimming it would drop it below 4.5:1. */
+.distance {
+  font-weight: 400;
+}
