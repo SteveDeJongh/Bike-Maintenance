@@ -187,7 +187,8 @@ the same.
     component page's service chart (`docs/service-requirements.md`, "Service chart")
     and the Activity chart (`docs/rides-and-activity.md`, "Activity chart"), also
     rendered by home's weekly chart (`docs/dashboard.md`, "Weekly chart") with its
-    optional `onBucketClick`.
+    optional `onBucketClick`, and by the bike page's distance chart ("Bike page")
+    with its optional single-series props.
   - **Bike colours: `useBikeColor()`** (`useBikeColor.ts`, over `bikeColor(bikeId,
     bikeIds)` in `bikeColor.ts`) gives `(bikeId) => colour` for any chart, legend or
     card that colours by bike. A bike's colour is its place among the user's bikes
@@ -490,9 +491,11 @@ everything else: editing intervals, maintenance history and every installation.
 ## Bike page
 
 `/bikes/:id` (`pages/BikeDetail.tsx`), in the Home look. The page only assembles
-sections; each one loads its own data. Top to bottom: header, tiles, banners, Up next
-and rotation (`BikeOverviewRow`), then three collapsible `PageSection`s: Installed
-components, Service & component history, and Rides.
+sections; each one loads its own data. Top to bottom: header, tiles, banners, the
+distance chart (`BikeDistanceCard`), Up next and rotation (`BikeOverviewRow`), then
+three collapsible `PageSection`s: Installed components, Service & component history,
+and Rides. On a phone the distance chart comes after Up next and rotation instead, so
+what's due stays near the top.
 
 - **`BikePageHeader`:**
   - **Above it:** a dimmed "← Bikes" link.
@@ -510,6 +513,42 @@ components, Service & component history, and Rides.
 - **`MaintenanceAlertBanners scope={{ bikeId }}`**, unchanged, under the tiles. They
   partly duplicate Up next: same requirements, but banner-eligible ones only, with
   dismiss actions.
+- **`BikeDistanceCard`** (`bikeDistanceChartModel.ts`): this bike's riding over time,
+  full width. Not rendered, so never fetched, for a bike with `ride_count` 0.
+  - **Data:** the Activity chart reused, with no backend of its own:
+    `useActivityChart` with `bikeId`, `split: 'bike'`, the viewer's `tz` and explicit
+    `from`/`to`/`bucket` from `bikeChartRequest(range, first_ride_on, now)`. Dates are
+    local and `to` is always today. Week is the last 7 days and Month the last 30, by
+    day. Year (the default) is the 12 months ending with this one, by month, but never
+    before the month of the bike's first ride, so empty months before the bike existed
+    neither show nor drag the average down. All is by month from the first ride's month.
+    `first_ride_on` is an instant, so its month is taken in local time.
+  - **Header:** "Distance", "Moving time" or "Rides", then "by day" or "by month"
+    (`bikeChartTitle`), over a dimmed range and total (`bikeChartSubtitle`:
+    `rangeLabel` · the total, "Jan 1 – Dec 22 · 6,240 km"). There's no average in the
+    subtitle: the chart draws it. While a new range loads, the previous chart stays,
+    dimmed, and the title, subtitle and empty text follow the data shown
+    (`rangeOfResponse`), not the switch.
+  - **Controls:** Measure (Distance / Time / Rides) and Date range (Week / Month /
+    Year / All) `SegmentedControl`s on the right, wrapping under the title when
+    narrow. They live in the card, not `ActivityChartControls` (no Climbing, Split
+    or Bars). Both are remembered per device and shared by all bikes
+    (`BIKE_CHART_STORAGE_KEYS` in `bikeSectionsModel.ts`, read by
+    `readBikeChartView`); an invalid stored value falls back to Distance and Year.
+  - **Chart:** the lazy `ActivityChart`, 220px, in the primary colour (one bike, so
+    there's nothing for `useBikeColor` to tell apart), with no legend. It uses the
+    chart's optional props (`docs/rides-and-activity.md`, "Activity chart"): values
+    above the bars in place of the y-axis, the current month lighter, the average of
+    complete months as a dashed line on monthly bars only (`bikeChartAverage`; none
+    with no complete month), and no per-bike rows in the tooltip.
+  - **Click a bar:** Activity on that day's or month's rides on this bike
+    (`bikeBucketUrl`: `bucketActivityUrl` with this bike's series key, so a click
+    beside the segment or Enter still filters to the bike).
+  - **States:** the placeholder at the chart's height while loading; "No rides on
+    this bike in the last 7 days" (30 days, 12 months: `bikeChartEmptyMessage`) in the
+    plot area, with the switches still usable; one dimmed line with Retry on an error.
+  - **Phone:** after `BikeOverviewRow`, a 160px plot, and each switch on its own
+    full-width line under the title.
 - **The card row:** a wrapping flex row.
   - **`BikeUpNext`** (`flex: 2 1 520px`) is Home's `upNextItems` on
     `overview.attention`/`upcoming`. Each row is laid out on the card's grid: the part

@@ -383,9 +383,9 @@ explicitly deferred. (The chart stacked by bike is built: "Activity chart" below
 
 A stacked bar chart on `/activity`: distance, time, climbing or ride count per day,
 week or month, each bar split by bike or by indoor/outdoor. It follows the page's
-filters, so the chart and the list describe the same rides. Built to be reused (a
-home-page weekly card, built: "Weekly chart" in `docs/dashboard.md`; the bike page) without changes to the endpoint
-or the chart module.
+filters, so the chart and the list describe the same rides. Built to be reused without changes to the endpoint: home's weekly card ("Weekly
+chart" in `docs/dashboard.md`) and the bike page's distance chart (`BikeDistanceCard`,
+"Bike page" in `docs/frontend-ui.md`), which adds optional props to the chart module.
 
 **Which rides.** Exactly the summary tiles' (`meta.ride_totals`):
 `Activity::RideScope` (`app/services/activity/ride_scope.rb`) is the one definition
@@ -469,6 +469,23 @@ through `current_user`.
   - **Colours:** `useBikeColor()` (`components/charts/`, see "Charts" in
     `docs/frontend-ui.md`) for bikes, grey for No bike and Other bikes, the primary
     colour for Outdoor and blue for Indoor.
+  - **Optional props**, for a single-series chart (the bike page's). Activity and
+    Home pass none, so they look and behave as described above.
+    - **`onBucketClick(bucket, seriesKey | null)`:** bars become clickable (Home's
+      weekly chart and the bike page; see "Weekly chart" in `docs/dashboard.md`).
+    - **`average`:** a dashed, dimmed horizontal line at that value, with a small
+      "avg 520 km" at its right end, in a widened right margin so it never sits on a
+      bar.
+    - **`dimPartial`:** partial buckets (the current month) drawn lighter.
+    - **`valueLabels`:** each bar's value above it in place of the y-axis
+      (`barValueLabel`: "780", no unit, nothing for zero, whole km, hours or rides,
+      one decimal for hours on daily bars or anything under 1), with the grid lines
+      off. Only when each bar has about 36px (`valueLabelsFit`); narrower (All on an
+      old bike, or Year on a phone) keeps the y-axis. The values and the average's
+      label get a halo in the page colour, so either stays readable where it crosses
+      the dashed line.
+    - **`tooltipSeriesRows={false}`:** the tooltip leaves out its per-series rows,
+      which for one series only repeat the total.
 - **Data:** `useActivityChart` (`GET /activity/chart`), keyed
   `['activity', 'chart', bikeId, componentId, q, from, to, tz, bucket, split]`. It's
   its own query, so the list's Load more never refetches it, and it keeps the
