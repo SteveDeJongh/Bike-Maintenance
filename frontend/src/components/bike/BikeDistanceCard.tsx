@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Anchor, Box, Group, Paper, SegmentedControl, Text } from '@mantine/core'
 import { useNavigate } from 'react-router-dom'
 import { useActivityChart } from '../../api/queries'
+import { useIsMobile } from '../../hooks/useIsMobile'
 import { writeDeviceChoice } from '../../utils/deviceChoice'
 import ChartPlaceholder from '../charts/ChartPlaceholder'
 import { lazyChart } from '../charts/lazyChart'
@@ -27,7 +28,9 @@ import type { BikeDetail } from '../../types/models'
 
 const ActivityChart = lazyChart(() => import('../activity/chart/ActivityChart'))
 
+// The plot: 220px, 160px on a phone (Activity's sizes).
 const PLOT_HEIGHT = 220
+const PHONE_PLOT_HEIGHT = 160
 
 // One bike: there's nothing for useBikeColor to tell apart.
 const primaryColor = () => PRIMARY_COLOR
@@ -41,6 +44,8 @@ const primaryColor = () => PRIMARY_COLOR
 export default function BikeDistanceCard({ bike }: { bike: Pick<BikeDetail, 'id' | 'first_ride_on'> }) {
   const [{ measure, range }, setView] = useState(() => readBikeChartView())
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const height = isMobile ? PHONE_PLOT_HEIGHT : PLOT_HEIGHT
   const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [])
   const now = new Date()
   const { from, to, bucket } = bikeChartRequest(range, bike.first_ride_on, now)
@@ -65,7 +70,7 @@ export default function BikeDistanceCard({ bike }: { bike: Pick<BikeDetail, 'id'
   let plot: ReactNode = null
   if (data) {
     plot = (
-      <Box h={PLOT_HEIGHT} style={{ opacity: isPlaceholderData ? 0.6 : 1, transition: 'opacity 150ms' }}>
+      <Box h={height} style={{ opacity: isPlaceholderData ? 0.6 : 1, transition: 'opacity 150ms' }}>
         {data.totals.ride_count === 0 ? (
           <Centered>
             <Text size="sm" c="dimmed">
@@ -74,7 +79,7 @@ export default function BikeDistanceCard({ bike }: { bike: Pick<BikeDetail, 'id'
           </Centered>
         ) : (
           <ActivityChart
-            height={PLOT_HEIGHT}
+            height={height}
             data={data}
             measure={measure}
             colorOf={primaryColor}
@@ -88,7 +93,7 @@ export default function BikeDistanceCard({ bike }: { bike: Pick<BikeDetail, 'id'
       </Box>
     )
   } else if (isPending) {
-    plot = <ChartPlaceholder height={PLOT_HEIGHT} />
+    plot = <ChartPlaceholder height={height} />
   } else if (isError) {
     plot = (
       <Text size="sm" c="dimmed">
@@ -102,7 +107,8 @@ export default function BikeDistanceCard({ bike }: { bike: Pick<BikeDetail, 'id'
 
   return (
     <Paper withBorder radius="md" p="md">
-      {/* Controls on the right, wrapping under the title when narrow. */}
+      {/* Controls on the right, wrapping under the title when narrow; on a
+          phone each switch takes a full line under the title. */}
       <Group justify="space-between" align="flex-start" gap="xs" wrap="wrap" mb="xs">
         <Box miw={0}>
           <Text fw={600} size="sm">
@@ -112,9 +118,11 @@ export default function BikeDistanceCard({ bike }: { bike: Pick<BikeDetail, 'id'
             {data ? bikeChartSubtitle(data, measure, now) : ' '}
           </Text>
         </Box>
-        <Group gap="xs" wrap="wrap">
+        <Group gap="xs" wrap="wrap" w={isMobile ? '100%' : undefined}>
           <SegmentedControl
             size="xs"
+            fullWidth={isMobile}
+            w={isMobile ? '100%' : undefined}
             aria-label="Measure"
             value={measure}
             onChange={(value) => setMeasure(value as BikeChartMeasure)}
@@ -122,6 +130,8 @@ export default function BikeDistanceCard({ bike }: { bike: Pick<BikeDetail, 'id'
           />
           <SegmentedControl
             size="xs"
+            fullWidth={isMobile}
+            w={isMobile ? '100%' : undefined}
             aria-label="Date range"
             value={range}
             onChange={(value) => setRange(value as BikeChartRange)}

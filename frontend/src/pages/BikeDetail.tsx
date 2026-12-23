@@ -14,9 +14,11 @@ import AssignmentDetailModal from '../components/forms/AssignmentDetailModal'
 import BatchServiceModal from '../components/forms/BatchServiceModal'
 import MaintenanceAlertBanners from '../components/MaintenanceAlertBanners'
 import PageLoader from '../components/PageLoader'
+import { useIsMobile } from '../hooks/useIsMobile'
 
 // The bike page (docs/frontend-ui.md, "Bike page"): header, stat tiles,
-// banners, the distance chart (only once the bike has rides), Up next and
+// banners, the distance chart (only once the bike has rides; on a phone
+// after Up next and rotation, so what's due stays near the top), Up next and
 // rotation, then three PageSections -- installed
 // components, service & component history, rides. Each section owns its
 // own data and layout; this page holds the two modals more than one
@@ -28,6 +30,7 @@ export default function BikeDetail() {
   const { data: bike, isPending, error } = useBike(bikeId)
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<number | null>(null)
   const [batchServiceOpened, setBatchServiceOpened] = useState(false)
+  const isMobile = useIsMobile()
 
   if (!Number.isFinite(bikeId) || (error instanceof ApiError && error.status === 404)) {
     return (
@@ -51,14 +54,16 @@ export default function BikeDetail() {
   }
 
   const openAssignment = (assignment: { id: number }) => setSelectedAssignmentId(assignment.id)
+  const chart = bike.ride_count > 0 ? <BikeDistanceCard bike={bike} /> : null
 
   return (
     <Stack>
       <BikePageHeader bike={bike} onLogService={() => setBatchServiceOpened(true)} />
       <BikeStatTiles bike={bike} />
       <MaintenanceAlertBanners scope={{ bikeId: bike.id }} />
-      {bike.ride_count > 0 && <BikeDistanceCard bike={bike} />}
+      {!isMobile && chart}
       <BikeOverviewRow overview={bike.overview} />
+      {isMobile && chart}
       <InstalledComponentsCard bike={bike} onOpenAssignment={openAssignment} />
       <BikeServiceHistorySection bike={bike} onOpenAssignment={openAssignment} />
       <BikeRidesSection bike={bike} />
