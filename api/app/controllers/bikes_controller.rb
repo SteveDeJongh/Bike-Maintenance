@@ -1,5 +1,5 @@
 class BikesController < ApplicationController
-  before_action :set_bike, only: %i[ show update destroy component_setup rides serviceable_components ]
+  before_action :set_bike, only: %i[ show update destroy component_setup rides serviceable_components timeline_services ]
 
   # Mounted components shown on a Bikes-list card.
   NEXT_SERVICE_LIMIT = 3
@@ -110,6 +110,14 @@ class BikesController < ApplicationController
         **Bikes::CardComponents.call(current_user, bikes: [ @bike ], worst_results: worst)[@bike.id],
       },
     )
+  end
+
+  # GET /bikes/:id/timeline_services -- the services the bike page's
+  # component timeline marks: each one done on a component while it was
+  # installed on this bike, with that installation's id
+  # (Bikes::TimelineServices).
+  def timeline_services
+    render json: Bikes::TimelineServices.call(@bike)
   end
 
   # POST /bikes

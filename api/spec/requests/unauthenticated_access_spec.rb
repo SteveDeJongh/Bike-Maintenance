@@ -14,6 +14,7 @@ RSpec.describe "Unauthenticated access", type: :request do
     [:get, "/bikes"], [:post, "/bikes"], [:get, "/bikes/999999"],
     [:patch, "/bikes/999999"], [:delete, "/bikes/999999"], [:post, "/bikes/999999/component_setup"],
     [:get, "/bikes/999999/rides"], [:get, "/bikes/999999/serviceable_components"],
+    [:get, "/bikes/999999/timeline_services"],
     [:post, "/bikes/999999/service_sessions"],
 
     [:get, "/service_sessions/999999"], [:patch, "/service_sessions/999999"],

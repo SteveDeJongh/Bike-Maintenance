@@ -24,9 +24,12 @@ export const INVALIDATION_GROUPS = {
   // Logged history: the activity feed, the Maintenance page's log, and
   // service session detail views -- plus service types, whose event_count
   // (Settings -> Service types) changes with every logged event.
-  history: [['activity'], ['maintenance_events'], ['service_sessions'], ['service_types'], ['ride_detail']],
-  // Which component is on which bike, and when.
-  setup: [['component_assignments']],
+  // The bike page's component timeline services (['bike_timeline_services', id])
+  // are logged history too.
+  history: [['activity'], ['maintenance_events'], ['service_sessions'], ['service_types'], ['ride_detail'], ['bike_timeline_services']],
+  // Which component is on which bike, and when -- which also decides which
+  // installation a timeline service sits on.
+  setup: [['component_assignments'], ['bike_timeline_services']],
   // Strava gear lists and status (unmapped/mapped/ignored gear, sync status).
   gear: [['strava']],
   // Ride lists -- the Strava Rides tab, and the activity feed behind the

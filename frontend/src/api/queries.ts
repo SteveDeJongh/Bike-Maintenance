@@ -32,6 +32,7 @@ import type {
   TableViewPreferenceData,
   User,
   ServiceRequirementHistory,
+  TimelineService,
 } from '../types/models'
 
 // retry: false -- a 401 here means "not signed in," not a transient
@@ -378,6 +379,18 @@ export interface ActivityChartParams {
 // invalidation group that refreshes the feed (rides, history, and through
 // them RIDE_DATA_GROUPS and BIKE_CHANGE_GROUPS) refreshes it too. Keeps the
 // previous chart while a filter change refetches, so it doesn't flash.
+// The bike page's component timeline: each service done on a component
+// while it was installed on this bike. In the history and setup
+// invalidation groups: a logged, edited or deleted service, or any
+// installation change, moves or removes markers.
+export function useBikeTimelineServices(bikeId: number, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: ['bike_timeline_services', bikeId],
+    queryFn: () => apiGet<TimelineService[]>(`/bikes/${bikeId}/timeline_services`),
+    enabled,
+  })
+}
+
 export function useActivityChart(params: ActivityChartParams, { enabled = true }: { enabled?: boolean } = {}) {
   const { bikeId, componentId, q, from, to, tz, bucket, split } = params
   return useQuery({

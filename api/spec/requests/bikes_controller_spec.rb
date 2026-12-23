@@ -387,6 +387,15 @@ RSpec.describe "Bikes", type: :request do
       expect(Bike.exists?(other_bike.id)).to be true
     end
 
+    it "404s on GET /bikes/:id/timeline_services for another user's bike" do
+      other_bike = create(:bike)
+      create(:maintenance_event, component: create(:component_assignment, bike: other_bike).component)
+
+      get "/bikes/#{other_bike.id}/timeline_services"
+
+      expect(response).to have_http_status(:not_found)
+    end
+
     it "404s on GET /bikes/:id/rides for another user's bike" do
       other_bike = create(:bike)
 

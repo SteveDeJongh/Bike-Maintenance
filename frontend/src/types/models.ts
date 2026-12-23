@@ -1180,6 +1180,17 @@ export interface ActivityFeedResponse {
 export type ChartBucketUnit = 'day' | 'week' | 'month'
 export type ActivityChartSplit = 'bike' | 'indoor'
 
+// GET /bikes/:id/timeline_services: a service on a component while it was
+// installed on the bike, with that installation (the bike page's component
+// timeline).
+export interface TimelineService {
+  id: number
+  component_id: number
+  component_assignment_id: number
+  performed_at: string
+  service_type_name: string
+}
+
 export interface ActivityChartValues {
   distance_meters: number
   moving_time_seconds: number

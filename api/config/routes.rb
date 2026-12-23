@@ -16,6 +16,7 @@ Rails.application.routes.draw do
       post :component_setup
       get :rides
       get :serviceable_components
+      get :timeline_services
     end
     resources :service_sessions, only: %i[ create ]
   end
