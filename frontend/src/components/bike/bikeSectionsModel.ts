@@ -11,6 +11,13 @@ export const BIKE_SECTION_STORAGE_KEYS = {
   rides: 'bikePage.collapsed.rides',
 } as const
 
+// The distance chart's Measure and Date range, remembered per device and
+// shared by every bike (docs/frontend-ui.md, "Bike page").
+export const BIKE_CHART_STORAGE_KEYS = {
+  measure: 'bikePage.chart.measure',
+  range: 'bikePage.chart.range',
+} as const
+
 export function bikeServiceFeedParams(bikeId: number, tz: string): ActivityFeedFilters {
   return { kinds: ['service'], bikeId, tz, order: 'desc', sort: 'date' }
 }

@@ -42,8 +42,10 @@ export function bikeColor(bikeId: number, bikeIds?: readonly number[]): string {
 // "No bike" and "Other bikes": grey, never a bike's colour.
 export const NO_BIKE_COLOR = mantine('gray', 6)
 export const OTHER_BIKES_COLOR = mantine('gray', 6)
+// The primary accent: a chart with one series (the bike page's one bike).
+export const PRIMARY_COLOR = 'var(--mantine-primary-color-filled)'
 // The indoor/outdoor split: outdoor is the primary accent, indoor blue.
-export const OUTDOOR_COLOR = 'var(--mantine-primary-color-filled)'
+export const OUTDOOR_COLOR = PRIMARY_COLOR
 export const INDOOR_COLOR = mantine('blue', 6)
 
 export type BikeColorOf = (bikeId: number) => string

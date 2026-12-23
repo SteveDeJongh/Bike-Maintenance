@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { Alert, Anchor, Stack, Text } from '@mantine/core'
 import { ApiError } from '../api/client'
 import { useBike } from '../api/queries'
+import BikeDistanceCard from '../components/bike/BikeDistanceCard'
 import BikeOverviewRow from '../components/bike/BikeOverviewRow'
 import BikePageHeader from '../components/bike/BikePageHeader'
 import BikeRidesSection from '../components/bike/BikeRidesSection'
@@ -15,7 +16,8 @@ import MaintenanceAlertBanners from '../components/MaintenanceAlertBanners'
 import PageLoader from '../components/PageLoader'
 
 // The bike page (docs/frontend-ui.md, "Bike page"): header, stat tiles,
-// banners, Up next and rotation, then three PageSections -- installed
+// banners, the distance chart (only once the bike has rides), Up next and
+// rotation, then three PageSections -- installed
 // components, service & component history, rides. Each section owns its
 // own data and layout; this page holds the two modals more than one
 // section opens.
@@ -55,6 +57,7 @@ export default function BikeDetail() {
       <BikePageHeader bike={bike} onLogService={() => setBatchServiceOpened(true)} />
       <BikeStatTiles bike={bike} />
       <MaintenanceAlertBanners scope={{ bikeId: bike.id }} />
+      {bike.ride_count > 0 && <BikeDistanceCard bike={bike} />}
       <BikeOverviewRow overview={bike.overview} />
       <InstalledComponentsCard bike={bike} onOpenAssignment={openAssignment} />
       <BikeServiceHistorySection bike={bike} onOpenAssignment={openAssignment} />
